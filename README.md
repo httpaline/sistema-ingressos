@@ -34,6 +34,9 @@ Sistema de venda de ingressos com **controle de concorrência**, **antifraude co
 3. Vendas encerram 2h antes do evento.
 4. Compras de alto risco (antifraude) ficam em análise.
 5. Cancelamento só até 48h antes do evento.
+6. Um ingresso deve possuir um código QR único.
+7. Um ingresso não pode ser utilizado mais de uma vez.
+8. Uma compra aprovada deve reservar e baixar a disponibilidade dos ingressos de forma segura, mesmo com compras simultâneas.
 
 ## 🛠️ Tecnologias
 
