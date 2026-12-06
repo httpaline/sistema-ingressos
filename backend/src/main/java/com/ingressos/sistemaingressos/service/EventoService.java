@@ -46,7 +46,7 @@ public class EventoService {
         evento.setDataHora(request.dataHora());
         evento.setLocal(request.local());
         evento.setClassificacaoEtaria(request.classificacaoEtaria());
-        evento.setStatusEvento(StatusEvento.ATIVO);
+        evento.setStatus(StatusEvento.ATIVO);
 
         return toDetalheResponse(eventoRepository.save(evento));
     }
@@ -66,10 +66,10 @@ public class EventoService {
     @Transactional
     public EventoDetalheResponse cancelar(Long id) {
         Evento evento = buscarEntidade(id);
-        if (evento.getStatusEvento() == StatusEvento.CANCELADO) {
+        if (evento.getStatus() == StatusEvento.CANCELADO) {
             throw new NegocioException("Evento já está cancelado", HttpStatus.UNPROCESSABLE_ENTITY);
         }
-        evento.setStatusEvento(StatusEvento.CANCELADO);
+        evento.setStatus(StatusEvento.CANCELADO);
         return toDetalheResponse(eventoRepository.save(evento));
     }
 
@@ -79,7 +79,7 @@ public class EventoService {
     }
 
     private boolean isVendasAbertas(Evento evento) {
-        return evento.getStatusEvento() == StatusEvento.ATIVO
+        return evento.getStatus() == StatusEvento.ATIVO
                 && evento.getDataHora().isAfter(LocalDateTime.now().plusHours(2));
     }
 
@@ -101,7 +101,7 @@ public class EventoService {
                 evento.getLocal(),
                 evento.getClassificacaoEtaria(),
                 evento.getClassificacaoEtaria().getIdadeMinima(),
-                evento.getStatusEvento(),
+                evento.getStatus(),
                 menorPreco,
                 esgotado,
                 isVendasAbertas(evento)
@@ -123,7 +123,7 @@ public class EventoService {
                 evento.getLocal(),
                 evento.getClassificacaoEtaria(),
                 evento.getClassificacaoEtaria().getIdadeMinima(),
-                evento.getStatusEvento(),
+                evento.getStatus(),
                 isVendasAbertas(evento),
                 setores
         );
