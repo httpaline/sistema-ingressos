@@ -35,3 +35,7 @@ build/
 
 # Keep example environment file
 !.env.example
+# Python (ml/)
+.venv/
+__pycache__/
+.ipynb_checkpoints/
