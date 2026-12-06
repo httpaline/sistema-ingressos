@@ -1,0 +1,131 @@
+
+.detalhes-container {
+  min-height: 100vh;
+  padding: 40px 20px;
+  background: #f8f7fc;
+}
+
+.detalhes-container > a {
+  display: inline-block;
+  margin-bottom: 25px;
+  color: #6c3ce9;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.detalhes-card {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 35px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(36, 32, 51, 0.08);
+}
+
+.detalhes-classificacao {
+  display: inline-block;
+  padding: 7px 12px;
+  margin-bottom: 18px;
+  background: #eee8ff;
+  color: #6c3ce9;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.detalhes-card h1 {
+  margin-bottom: 15px;
+  color: #242033;
+  font-size: 32px;
+}
+
+.detalhes-card p {
+  margin-bottom: 14px;
+  color: #686477;
+  line-height: 1.6;
+}
+
+.detalhes-card h2 {
+  margin: 30px 0 18px;
+  color: #242033;
+  font-size: 20px;
+}
+
+.setores-lista {
+  display: grid;
+  gap: 12px;
+}
+
+.setor-opcao {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  border: 1px solid #e5e1ee;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.setor-opcao:has(input:checked) {
+  border-color: #6c3ce9;
+  background: #f7f3ff;
+}
+
+.setor-opcao input {
+  accent-color: #6c3ce9;
+}
+
+.detalhes-card select {
+  width: 100%;
+  max-width: 180px;
+  padding: 12px;
+  border: 1px solid #ddd8e8;
+  border-radius: 8px;
+  background: white;
+}
+
+.detalhes-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 30px 0 20px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+  font-size: 18px;
+}
+
+.detalhes-total strong {
+  color: #6c3ce9;
+  font-size: 24px;
+}
+
+.detalhes-card button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #6c3ce9;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.detalhes-card button:hover {
+  background: #5428c7;
+}
+
+.detalhes-card button:disabled {
+  background: #aaa3b8;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .detalhes-card {
+    padding: 22px;
+  }
+
+  .detalhes-card h1 {
+    font-size: 25px;
+  }
+}
