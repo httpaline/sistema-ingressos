@@ -56,7 +56,8 @@ public class AntifraudeService {
         Long pedidoId = pedido.getId() != null ? pedido.getId() : -1L;
         double valor = pedido.getValorTotal().doubleValue();
 
-        List<Double> pagosAntes = pedidoRepository.findByClienteIdAndStatus(clienteId, StatusPedido.PAGO).stream()
+        List<Double> pagosAntes = pedidoRepository.findByClienteIdAndStatus(clienteId, StatusPedido.PAGO)
+                .stream()
                 .filter(p -> !p.getId().equals(pedidoId))
                 .map(p -> p.getValorTotal().doubleValue())
                 .toList();
@@ -65,19 +66,30 @@ public class AntifraudeService {
 
         LocalDateTime dataEvento = pedido.getIngressos().isEmpty()
                 ? agora.plusDays(30)
-                : pedido.getIngressos().get(0).getSetor().getEvento().getDataHora();
+                : pedido.getIngressos().getFirst().getSetor().getEvento().getDataHora();
+
+        int idadeCliente = Period.between(pedido.getCliente().getDataNascimento(), agora.toLocalDate()).getYears();
+        double idadeContaHoras = Math.max(0, horasEntre(pedido.getCliente().getUsuario().getDataCriacao(), agora));
+        int quantidade = pedido.getIngressos().size();
+        double horasAteEvento = horasEntre(agora, dataEvento);
+        int horaCompra = agora.getHour();
+
+        long pedidos24h = pedidoRepository.countByClienteIdAndDataCriacaoAfterAndIdNot(
+                clienteId, agora.minusHours(24), pedidoId);
+        long recusadosOuExpirados = pedidoRepository.countByClienteIdAndStatusIn(
+                clienteId, List.of(StatusPedido.RECUSADO, StatusPedido.EXPIRADO));
 
         return new DadosRisco(
-                Period.between(pedido.getCliente().getDataNascimento(), agora.toLocalDate()).getYears(),
-                Math.max(0, horasEntre(pedido.getCliente().getUsuario().getDataCriacao(), agora)),
+                idadeCliente,
+                idadeContaHoras,
                 primeiraCompra ? 1 : 0,
-                pedido.getIngressos().size(),
+                quantidade,
                 valor,
                 razaoValor,
-                pedidoRepository.countByClienteIdAndDataCriacaoAfterAndIdNot(clienteId, agora.minusHours(24), pedidoId),
-                pedidoRepository.countByClienteIdAndStatusIn(clienteId, List.of(StatusPedido.RECUSADO, StatusPedido.EXPIRADO)),
-                horasEntre(agora, dataEvento),
-                agora.getHour()
+                pedidos24h,
+                recusadosOuExpirados,
+                horasAteEvento,
+                horaCompra
         );
     }
 
