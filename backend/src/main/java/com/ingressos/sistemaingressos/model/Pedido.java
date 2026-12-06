@@ -31,7 +31,7 @@ public class Pedido {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StatusPedido statusPedido;
+    private StatusPedido status;
 
     @Column(nullable = false)
     private LocalDateTime dataCriacao;
