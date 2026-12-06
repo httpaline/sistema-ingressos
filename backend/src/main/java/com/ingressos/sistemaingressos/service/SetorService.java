@@ -47,7 +47,10 @@ public class SetorService {
 
     @Transactional
     public SetorResponse atualizar(Long id, SetorRequest request) {
-        Setor setor = buscar(id);
+        // Com a trava, uma compra simultânea espera esta edição terminar (e vice-versa),
+        // então o "disponivel" calculado aqui não apaga uma reserva feita no meio do caminho.
+        Setor setor = setorRepository.findByIdComTrava(id)
+                .orElseThrow(() -> new NegocioException("Setor não encontrado", HttpStatus.NOT_FOUND));
 
         if (setorRepository.existsByEventoIdAndNomeIgnoreCaseAndIdNot(
                 setor.getEvento().getId(), request.nome(), id)) {
