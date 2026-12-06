@@ -25,6 +25,7 @@ public class ChatController {
     @PreAuthorize("hasAnyRole('CLIENTE', 'ADMIN')")
     public ResponseEntity<ChatResponse> conversar(@Valid @RequestBody ChatRequest request,
                                                   Authentication autenticacao) {
+
         boolean logada = autenticacao != null && !(autenticacao instanceof AnonymousAuthenticationToken);
         String email = logada ? autenticacao.getName() : null;
         return ResponseEntity.ok(new ChatResponse(assistenteService.conversar(email, request.mensagem())));
