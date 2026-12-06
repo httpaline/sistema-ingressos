@@ -14,5 +14,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     long countByClienteIdAndStatusIn(Long clienteId, Collection<StatusPedido> status);
 
+    List<Pedido> findByClienteUsuarioEmailOrderByDataCriacaoDesc(String email);
+
     long countByClienteIdAndDataCriacaoAfterAndIdNot(Long clienteId, LocalDateTime desde, Long pedidoId);
 }
