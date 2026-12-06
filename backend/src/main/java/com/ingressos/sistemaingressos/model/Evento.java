@@ -42,7 +42,7 @@ public class Evento {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StatusEvento statusEvento = StatusEvento.ATIVO;
+    private StatusEvento status = StatusEvento.ATIVO;
 
     @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL)
     private List<Setor> setores = new ArrayList<>();
