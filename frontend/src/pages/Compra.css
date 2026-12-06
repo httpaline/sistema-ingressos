@@ -1,0 +1,97 @@
+
+.compra-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f8f7fc;
+}
+
+.compra-card {
+  width: 100%;
+  max-width: 650px;
+  padding: 35px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(36, 32, 51, 0.08);
+}
+
+.compra-card h1 {
+  margin-bottom: 12px;
+  color: #242033;
+  font-size: 30px;
+}
+
+.compra-card > p {
+  margin-bottom: 25px;
+  color: #686477;
+}
+
+.compra-resumo {
+  padding: 25px;
+  background: #f8f7fc;
+  border: 1px solid #e8e3f0;
+  border-radius: 12px;
+}
+
+.compra-resumo h2 {
+  margin-bottom: 20px;
+  color: #242033;
+  font-size: 22px;
+}
+
+.compra-resumo p {
+  margin-bottom: 15px;
+  color: #686477;
+  font-size: 15px;
+}
+
+.compra-resumo h3 {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #ddd8e8;
+  color: #6c3ce9;
+  font-size: 24px;
+}
+
+.compra-card button {
+  width: 100%;
+  margin-top: 25px;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #6c3ce9;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.compra-card button:hover {
+  background: #5428c7;
+}
+
+.compra-card > a {
+  display: block;
+  margin-top: 20px;
+  color: #6c3ce9;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.compra-card > a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .compra-card {
+    padding: 22px;
+  }
+
+  .compra-card h1 {
+    font-size: 25px;
+  }
+}
