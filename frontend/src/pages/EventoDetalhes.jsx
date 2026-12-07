@@ -1,192 +1,164 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
+import { buscarEventoPorId } from '../services/eventos'
+import { eventosExemplo } from '../data/eventosExemplo'
+import {
+  diaEMes,
+  formatarClassificacao,
+  formatarData,
+  formatarHora,
+  formatarPreco,
+  temaDoEvento,
+  tomPorPosicao,
+} from '../utils/formatar'
 import './EventoDetalhes.css'
-
-const eventosDetalhados = [
-  {
-    id: 1,
-    nome: 'Festival de Música',
-    descricao: 'Uma noite especial com muita música e diversão!',
-    dataHora: '2026-12-20T21:00:00',
-    local: 'Belo Horizonte - MG',
-    idadeMinima: 16,
-    vendasAbertas: true,
-    setores: [
-      { id: 1, nome: 'Pista', preco: 89.90, disponivel: 150 },
-      { id: 2, nome: 'VIP', preco: 180.00, disponivel: 50 },
-    ],
-  },
-  {
-    id: 2,
-    nome: 'Noite de Stand-up',
-    descricao: 'Uma noite de muitas risadas e humor!',
-    dataHora: '2026-12-22T20:00:00',
-    local: 'Contagem - MG',
-    idadeMinima: 14,
-    vendasAbertas: true,
-    setores: [
-      { id: 3, nome: 'Plateia', preco: 45.00, disponivel: 100 },
-      { id: 4, nome: 'Camarote', preco: 90.00, disponivel: 20 },
-    ],
-  },
-  {
-    id: 3,
-    nome: 'Festival Gastronômico',
-    descricao: 'Experimente sabores e pratos especiais!',
-    dataHora: '2026-12-27T12:00:00',
-    local: 'Nova Lima - MG',
-    idadeMinima: 0,
-    vendasAbertas: true,
-    setores: [
-      { id: 5, nome: 'Entrada', preco: 35.00, disponivel: 200 },
-    ],
-  },
-]
 
 function EventoDetalhes() {
   const { id } = useParams()
   const navigate = useNavigate()
 
-  const evento = eventosDetalhados.find(
-    (item) => item.id === Number(id)
-  )
-
-  const [setorSelecionado, setSetorSelecionado] = useState('')
+  const [evento, setEvento] = useState(null)
+  const [carregando, setCarregando] = useState(true)
+  const [setorId, setSetorId] = useState(null)
   const [quantidade, setQuantidade] = useState(1)
 
-  if (!evento) {
+  useEffect(() => {
+    async function carregar() {
+      try {
+        setEvento(await buscarEventoPorId(id))
+      } catch {
+        setEvento(eventosExemplo.find((e) => e.id === Number(id)) || null)
+      } finally {
+        setCarregando(false)
+      }
+    }
+    carregar()
+  }, [id])
+
+  if (carregando) {
     return (
-      <main>
-        <h2>Evento não encontrado.</h2>
-        <Link to="/">Voltar aos eventos</Link>
-      </main>
+      <div className="pagina">
+        <Topo />
+        <p className="detalhe-estado mono">Procurando o ingresso…</p>
+      </div>
     )
   }
 
-  const setor = evento.setores.find(
-    (item) => item.id === Number(setorSelecionado)
-  )
+  if (!evento) {
+    return (
+      <div className="pagina">
+        <Topo />
+        <div className="detalhe-estado">
+          <h1 className="serif">Evento não encontrado</h1>
+          <Link to="/" className="link-sutil">Voltar para os eventos</Link>
+        </div>
+      </div>
+    )
+  }
 
+  const setor = evento.setores.find((s) => s.id === setorId)
+  const maximo = Math.min(4, setor?.disponivel ?? 0)
   const total = setor ? setor.preco * quantidade : 0
+  const { dia, mes } = diaEMes(evento.dataHora)
 
-  function formatarData(data) {
-    return new Date(data).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+  function continuar() {
+    const dadosCompra = { evento, setor, quantidade, total }
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { origem: '/compra', dadosCompra } })
+      return
+    }
+    navigate('/compra', { state: dadosCompra })
   }
 
   return (
-    <main className="detalhes-container">
-      <Link to="/">← Voltar aos eventos</Link>
+    <div className="pagina">
+      <Topo />
 
-      <section className="detalhes-card">
-        <span className="detalhes-classificacao">
-          Classificação: {evento.idadeMinima === 0 ? 'Livre' : `${evento.idadeMinima} anos`}
-        </span>
+      <main className="detalhe">
+        <Link to="/" className="link-sutil detalhe-voltar">← Todos os eventos</Link>
 
-        <h1>{evento.nome}</h1>
+        <div className="detalhe-grade">
+          <article className="detalhe-cartaz selo">
+            <div className="detalhe-gravura">
+              <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
+            </div>
+            <div className="detalhe-titulo">
+              <h1 className="serif">{evento.nome}</h1>
+              <span className="classificacao">{formatarClassificacao(evento.idadeMinima)}</span>
+            </div>
+            <p className="detalhe-descricao">{evento.descricao}</p>
+            <dl className="detalhe-ficha mono">
+              <div><dt>Data :</dt><dd>{formatarData(evento.dataHora)}</dd></div>
+              <div><dt>Hora :</dt><dd>{formatarHora(evento.dataHora)}</dd></div>
+              <div><dt>Local :</dt><dd>{evento.local}</dd></div>
+              <div>
+                <dt>Classificação :</dt>
+                <dd>{evento.idadeMinima === 0 ? 'Livre' : `${evento.idadeMinima} anos`}</dd>
+              </div>
+            </dl>
+          </article>
 
-        <p>{evento.descricao}</p>
+          <section className="detalhe-compra">
+            <p className="rotulo detalhe-sobre">{dia} {mes} · escolha seu lugar</p>
+            <h2 className="serif">Setores</h2>
 
-        <p>📅 {formatarData(evento.dataHora)}</p>
-        <p>📍 {evento.local}</p>
+            <div className="setores" role="radiogroup" aria-label="Setores">
+              {evento.setores.map((s, i) => {
+                const esgotado = s.disponivel === 0
+                const ativo = s.id === setorId
+                return (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    key={s.id}
+                    disabled={esgotado || !evento.vendasAbertas}
+                    className={`setor recorte ${tomPorPosicao(i)} ${ativo ? 'setor-ativo' : ''}`}
+                    onClick={() => {
+                      setSetorId(s.id)
+                      setQuantidade(1)
+                    }}
+                  >
+                    <span className="setor-canhoto mono">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="setor-info">
+                      <strong className="serif">{s.nome}</strong>
+                      <small className="mono">
+                        {esgotado ? 'Esgotado' : s.disponivel <= 10 ? `Últimos ${s.disponivel}!` : `${s.disponivel} disponíveis`}
+                      </small>
+                    </span>
+                    <span className="setor-preco serif">{formatarPreco(s.preco)}</span>
+                    {esgotado && <span className="carimbo setor-carimbo">Esgotado</span>}
+                  </button>
+                )
+              })}
+            </div>
 
-        <h2>Escolha seu setor</h2>
+            <div className="detalhe-quantidade">
+              <span className="rotulo">Quantidade</span>
+              <div className="contador">
+                <button type="button" onClick={() => setQuantidade((q) => q - 1)} disabled={!setor || quantidade <= 1} aria-label="Menos um">−</button>
+                <span className="mono" aria-live="polite">{quantidade}</span>
+                <button type="button" onClick={() => setQuantidade((q) => q + 1)} disabled={!setor || quantidade >= maximo} aria-label="Mais um">+</button>
+              </div>
+              <small className="mono">máx. 4 por pedido</small>
+            </div>
 
-        <div className="setores-lista">
-          {evento.setores.map((item) => (
-            <label key={item.id} className="setor-opcao">
-              <input
-                type="radio"
-                name="setor"
-                value={item.id}
-                checked={setorSelecionado === String(item.id)}
-                onChange={() => {
-                  setSetorSelecionado(String(item.id))
-                  setQuantidade(1)
-                }}
-                disabled={item.disponivel === 0}
-              />
+            <div className="detalhe-total">
+              <span className="rotulo">Total</span>
+              <strong className="serif">{formatarPreco(total)}</strong>
+            </div>
 
-              <span>
-                <strong>{item.nome}</strong>
-                <br />
-                R$ {item.preco.toFixed(2).replace('.', ',')}
-                <br />
-                {item.disponivel === 0
-                  ? 'Esgotado'
-                  : `${item.disponivel} disponíveis`}
-              </span>
-            </label>
-          ))}
+            <button type="button" className="botao detalhe-botao" disabled={!setor || !evento.vendasAbertas} onClick={continuar}>
+              {setor ? 'Continuar para o pagamento' : 'Escolha um setor'}
+            </button>
+
+            {!evento.vendasAbertas && <p className="mensagem-erro">As vendas deste evento estão encerradas.</p>}
+          </section>
         </div>
-
-        <h2>Quantidade de ingressos</h2>
-
-        <select
-          value={quantidade}
-          onChange={(event) => setQuantidade(Number(event.target.value))}
-          disabled={!setor}
-        >
-          {[1, 2, 3, 4]
-            .filter((numero) => numero <= (setor?.disponivel ?? 0))
-            .map((numero) => (
-              <option key={numero} value={numero}>
-                {numero}
-              </option>
-            ))}
-        </select>
-
-        <div className="detalhes-total">
-          <span>Valor total:</span>
-          <strong>
-            R$ {total.toFixed(2).replace('.', ',')}
-          </strong>
-        </div>
-
-        
-        <button
-            type="button"
-            disabled={!setor || !evento.vendasAbertas}
-            onClick={() => {
-                const estaLogado = Boolean(localStorage.getItem('token'))
-
-                const dadosCompra = {
-                evento,
-                setor,
-                quantidade,
-                total,
-                }
-
-                if (!estaLogado) {
-                navigate('/login', {
-                    state: {
-                    origem: '/compra',
-                    dadosCompra,
-                    },
-                })
-                return
-                }
-
-                navigate('/compra', {
-                state: dadosCompra,
-                })
-            }}
-            >
-            Continuar compra
-        </button>
-
-
-        {!evento.vendasAbertas && (
-          <p>As vendas estão encerradas.</p>
-        )}
-      </section>
-    </main>
+      </main>
+    </div>
   )
 }
 

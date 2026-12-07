@@ -1,26 +1,33 @@
-
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
 import { fazerLogin } from '../services/auth'
 import './Login.css'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
 
-  async function handleLogin(event) {
+  async function entrar(event) {
     event.preventDefault()
-
     setErro('')
     setCarregando(true)
 
     try {
       await fazerLogin(email, senha)
-      navigate('/')
+      // Se veio da compra, volta para ela com os mesmos dados
+      const origem = location.state?.origem
+      if (origem) {
+        navigate(origem, { state: location.state.dadosCompra })
+      } else {
+        navigate('/')
+      }
     } catch (error) {
       setErro(error.message)
     } finally {
@@ -29,44 +36,41 @@ function Login() {
   }
 
   return (
-    <main className="login-container">
-      <section className="login-card">
-        <h1>Bem-vindo de volta!</h1>
-        <p>Entre na sua conta para continuar.</p>
+    <div className="pagina">
+      <Topo />
 
-        <form onSubmit={handleLogin}>
-          <label htmlFor="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="Digite seu e-mail"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+      <main className="acesso">
+        <section className="acesso-cartao selo">
+          <div className="acesso-faixa">
+            <Gravura tema="noite" titulo="Céu estrelado" />
+          </div>
 
-          <label htmlFor="senha">Senha</label>
-          <input
-            type="password"
-            id="senha"
-            placeholder="Digite sua senha"
-            value={senha}
-            onChange={(event) => setSenha(event.target.value)}
-            required
-          />
+          <p className="rotulo">Entrada</p>
+          <h1 className="serif">Que bom te ver de novo</h1>
+          {location.state?.origem && (
+            <p className="acesso-dica">Entre na sua conta para finalizar a compra.</p>
+          )}
 
-          {erro && <p className="mensagem-erro">{erro}</p>}
+          <form onSubmit={entrar} className="acesso-form">
+            <label htmlFor="email">E-mail</label>
+            <input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
+            <label htmlFor="senha">Senha</label>
+            <input type="password" id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} required />
 
-        <p className="login-cadastro">
-          Ainda não tem conta? <Link to="/cadastro">Cadastre-se</Link>
-        </p>
-      </section>
-    </main>
+            {erro && <p className="mensagem-erro">{erro}</p>}
+
+            <button type="submit" className="botao" disabled={carregando}>
+              {carregando ? 'Entrando…' : 'Entrar'}
+            </button>
+          </form>
+
+          <p className="acesso-troca mono">
+            Ainda não tem conta? <Link to="/cadastro" state={location.state}>Cadastre-se</Link>
+          </p>
+        </section>
+      </main>
+    </div>
   )
 }
 

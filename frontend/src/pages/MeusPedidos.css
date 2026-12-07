@@ -1,100 +1,156 @@
-
-.pedidos-container {
-  min-height: 100vh;
-  padding: 40px 20px;
-  background: #f8f7fc;
-}
-
-.pedidos-header {
+.pedidos {
+  flex: 1;
+  width: 100%;
   max-width: 1000px;
-  margin: 0 auto 35px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
 }
 
-.pedidos-header h1 {
-  color: #242033;
-  font-size: 30px;
+.pedidos-cabecalho {
+  margin-bottom: 36px;
 }
 
-.pedidos-header a {
-  color: #6c3ce9;
-  text-decoration: none;
+.pedidos-cabecalho .rotulo {
+  color: var(--ouro);
+}
+
+.pedidos-cabecalho h1 {
+  margin-top: 8px;
+  font-size: 48px;
   font-weight: 600;
 }
 
 .pedidos-lista {
-  max-width: 1000px;
-  margin: 0 auto;
   display: grid;
-  gap: 20px;
+  gap: 30px;
+  margin-bottom: 40px;
 }
 
-.pedido-card {
+/* ---------- Bilhete (horizontal, como a referência da galeria) ---------- */
+.bilhete {
+  --canhoto: 150px;
+  --n: 16px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--canhoto) 1fr 34%;
+  min-height: 230px;
+}
+
+.bilhete-canhoto {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  gap: 25px;
-  padding: 25px;
-  background: white;
-  border: 1px solid #eee9f5;
-  border-radius: 14px;
-  box-shadow: 0 4px 15px rgba(36, 32, 51, 0.05);
+  justify-content: center;
+  gap: 12px;
+  border-right: 2px dashed currentColor;
 }
 
-.pedido-numero {
-  color: #8b849a;
+.bilhete-codigo {
   font-size: 13px;
+  opacity: 0.8;
+}
+
+.bilhete-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 30px;
+}
+
+.bilhete-corpo .rotulo {
+  opacity: 0.8;
+}
+
+.tom-vinho .rotulo,
+.tom-marinho .rotulo {
+  color: var(--ouro);
+  opacity: 1;
+}
+
+.bilhete-data {
+  margin-top: 6px;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+}
+
+.bilhete-corpo h2 {
+  font-size: 24px;
   font-weight: 600;
 }
 
-.pedido-card h2 {
-  margin: 10px 0;
-  color: #242033;
-  font-size: 21px;
-}
-
-.pedido-card p {
-  margin-top: 8px;
-  color: #686477;
-  font-size: 14px;
-}
-
-.pedido-resumo {
+.bilhete-ficha {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
+  gap: 26px;
+  margin-top: 10px;
 }
 
-.pedido-resumo strong {
-  color: #6c3ce9;
-  font-size: 22px;
-}
-
-.pedido-status {
-  padding: 7px 12px;
-  border-radius: 20px;
-  background: #e6f7ed;
-  color: #21834a;
-  font-size: 13px;
+.bilhete-ficha dt {
+  font-size: 11px;
   font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
-@media (max-width: 600px) {
-  .pedidos-header {
-    align-items: flex-start;
-    flex-direction: column;
+.bilhete-ficha dd {
+  font-size: 15px;
+}
+
+.bilhete-hora {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.bilhete-nota {
+  margin-top: 12px;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.bilhete-arte {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50% 0 0 40% / 62% 0 0 50%;
+}
+
+.bilhete-arte svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bilhete-inativo .bilhete-arte {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.bilhete-carimbo {
+  position: absolute;
+  top: 24px;
+  right: 36%;
+  color: var(--ouro);
+  font-size: 15px;
+}
+
+.tom-vinho .bilhete-carimbo {
+  color: #f0c7a8;
+}
+
+@media (max-width: 760px) {
+  .bilhete {
+    --canhoto: 110px;
+    grid-template-columns: var(--canhoto) 1fr;
   }
 
-  .pedido-card {
-    align-items: flex-start;
-    flex-direction: column;
+  .bilhete-arte {
+    display: none;
   }
 
-  .pedido-resumo {
-    align-items: flex-start;
+  .bilhete-carimbo {
+    right: 16px;
   }
 }

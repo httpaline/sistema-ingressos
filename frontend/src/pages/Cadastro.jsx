@@ -1,10 +1,13 @@
-
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
 import { fazerCadastro } from '../services/auth'
-import './Cadastro.css'
+import './Login.css'
 
 function Cadastro() {
+  const location = useLocation()
+
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [cpf, setCpf] = useState('')
@@ -14,16 +17,15 @@ function Cadastro() {
   const [sucesso, setSucesso] = useState('')
   const [carregando, setCarregando] = useState(false)
 
-  async function handleCadastro(event) {
+  async function cadastrar(event) {
     event.preventDefault()
-
     setErro('')
     setSucesso('')
     setCarregando(true)
 
     try {
       await fazerCadastro(nome, email, senha, cpf, dataNascimento)
-      setSucesso('Cadastro realizado com sucesso! Faça seu login.')
+      setSucesso('Conta criada! Agora é só entrar.')
     } catch (error) {
       setErro(error.message)
     } finally {
@@ -32,74 +34,63 @@ function Cadastro() {
   }
 
   return (
-    <main className="cadastro-container">
-      <section className="cadastro-card">
-        <h1>Crie sua conta</h1>
-        <p>Preencha seus dados para começar.</p>
+    <div className="pagina">
+      <Topo />
 
-        <form onSubmit={handleCadastro}>
-          <label htmlFor="nome">Nome completo</label>
-          <input
-            type="text"
-            id="nome"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            required
-          />
+      <main className="acesso">
+        <section className="acesso-cartao selo">
+          <div className="acesso-faixa">
+            <Gravura tema="festa" titulo="Festa com bandeirinhas" />
+          </div>
 
-          <label htmlFor="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+          <p className="rotulo">Primeira vez</p>
+          <h1 className="serif">Crie sua conta</h1>
 
-          <label htmlFor="cpf">CPF</label>
-          <input
-                type="text"
-                id="cpf"
-                inputMode="numeric"
-                pattern="[0-9]{11}"
-                maxLength={11}
-                value={cpf}
-                onChange={(event) => setCpf(event.target.value.replace(/\D/g, '').slice(0, 11))}
-                placeholder="Somente números"
-                required
-            />
+          <form onSubmit={cadastrar} className="acesso-form">
+            <label htmlFor="nome">Nome completo</label>
+            <input type="text" id="nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
 
-          <label htmlFor="dataNascimento">Data de nascimento</label>
-          <input
-            type="date"
-            id="dataNascimento"
-            value={dataNascimento}
-            onChange={(event) => setDataNascimento(event.target.value)}
-            required
-          />
+            <label htmlFor="email">E-mail</label>
+            <input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-          <label htmlFor="senha">Senha</label>
-          <input
-            type="password"
-            id="senha"
-            value={senha}
-            onChange={(event) => setSenha(event.target.value)}
-            required
-          />
+            <div className="acesso-duplo">
+              <div>
+                <label htmlFor="cpf">CPF</label>
+                <input
+                  type="text"
+                  id="cpf"
+                  inputMode="numeric"
+                  pattern="[0-9]{11}"
+                  maxLength={11}
+                  placeholder="só números"
+                  value={cpf}
+                  onChange={(e) => setCpf(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="dataNascimento">Nascimento</label>
+                <input type="date" id="dataNascimento" value={dataNascimento} onChange={(e) => setDataNascimento(e.target.value)} required />
+              </div>
+            </div>
 
-          {erro && <p className="mensagem-erro">{erro}</p>}
-          {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}
+            <label htmlFor="senha">Senha</label>
+            <input type="password" id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} required />
 
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Cadastrando...' : 'Criar conta'}
-          </button>
-        </form>
+            {erro && <p className="mensagem-erro">{erro}</p>}
+            {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}
 
-        <p className="cadastro-login">
-          Já tem uma conta? <Link to="/login">Entrar</Link>
-        </p>
-      </section>
-    </main>
+            <button type="submit" className="botao" disabled={carregando}>
+              {carregando ? 'Criando…' : 'Criar conta'}
+            </button>
+          </form>
+
+          <p className="acesso-troca mono">
+            Já tem conta? <Link to="/login" state={location.state}>Entrar</Link>
+          </p>
+        </section>
+      </main>
+    </div>
   )
 }
 

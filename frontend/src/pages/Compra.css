@@ -1,97 +1,267 @@
+/*
+  Checkout ElasBank: tema próprio, de banco digital.
+  Fica separado do tema de papel para dar a sensação de "entrei no banco".
+*/
+.eb-pagina {
+  --eb-verde: #00a868;
+  --eb-verde-escuro: #0b3b2e;
+  --eb-verde-texto: #3d6b5c;
+  --eb-verde-claro: #e3f7ee;
+  --eb-amarelo: #ffd12e;
+  --eb-linha: #d6e8e0;
 
-.compra-container {
   min-height: 100vh;
+  background: #f4f8f6;
+  font-family: 'Libre Franklin', Arial, sans-serif;
+  color: var(--eb-verde-escuro);
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  padding: 40px 20px;
-  background: #f8f7fc;
 }
 
-.compra-card {
+.eb-topo {
   width: 100%;
-  max-width: 650px;
-  padding: 35px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(36, 32, 51, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  background: var(--eb-verde);
 }
 
-.compra-card h1 {
-  margin-bottom: 12px;
-  color: #242033;
-  font-size: 30px;
+.eb-seguro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--eb-verde-claro);
 }
 
-.compra-card > p {
-  margin-bottom: 25px;
-  color: #686477;
+.eb-cartao {
+  width: 92%;
+  max-width: 480px;
+  margin: 36px 0 20px;
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid var(--eb-linha);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.compra-resumo {
-  padding: 25px;
-  background: #f8f7fc;
-  border: 1px solid #e8e3f0;
-  border-radius: 12px;
+.eb-rotulo {
+  font-size: 12px;
+  color: var(--eb-verde-texto);
 }
 
-.compra-resumo h2 {
-  margin-bottom: 20px;
-  color: #242033;
-  font-size: 22px;
+.eb-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
-.compra-resumo p {
-  margin-bottom: 15px;
-  color: #686477;
-  font-size: 15px;
-}
-
-.compra-resumo h3 {
-  margin-top: 25px;
-  padding-top: 20px;
-  border-top: 1px solid #ddd8e8;
-  color: #6c3ce9;
-  font-size: 24px;
-}
-
-.compra-card button {
-  width: 100%;
-  margin-top: 25px;
-  padding: 15px;
-  border: none;
-  border-radius: 9px;
-  background: #6c3ce9;
-  color: white;
-  font-size: 16px;
+.eb-cabecalho h1 {
+  font-size: 34px;
   font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s;
+  letter-spacing: -1px;
 }
 
-.compra-card button:hover {
-  background: #5428c7;
+.eb-timer {
+  text-align: right;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--eb-verde-claro);
 }
 
-.compra-card > a {
+.eb-timer strong {
   display: block;
-  margin-top: 20px;
-  color: #6c3ce9;
-  text-align: center;
-  text-decoration: none;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eb-timer-alerta {
+  background: #fff1c2;
+  color: #7a5a00;
+}
+
+/* Resumo do pedido com uma tira do ingresso Celebra */
+.eb-resumo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 12px 0;
+  border: 1px solid var(--eb-linha);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.eb-resumo-tira {
+  align-self: stretch;
+  width: 10px;
+  background: #6d1f2e;
+  border-right: 2px dashed #c8a050;
+}
+
+.eb-resumo-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eb-resumo-info span {
+  font-size: 13px;
+  color: var(--eb-verde-texto);
+}
+
+.eb-resumo-total {
   font-weight: 600;
 }
 
-.compra-card > a:hover {
-  text-decoration: underline;
+/* Formas de pagamento */
+.eb-formas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: -6px;
 }
 
-@media (max-width: 600px) {
-  .compra-card {
-    padding: 22px;
+.eb-forma {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--eb-linha);
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  color: var(--eb-verde-escuro);
+}
+
+.eb-forma small {
+  display: block;
+  font-size: 12px;
+  color: var(--eb-verde-texto);
+}
+
+.eb-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--eb-linha);
+  flex-shrink: 0;
+}
+
+.eb-forma-ativa {
+  border: 2px solid var(--eb-verde);
+  background: var(--eb-verde-claro);
+}
+
+.eb-forma-ativa .eb-radio {
+  border: 5px solid var(--eb-verde);
+}
+
+/* Botão principal amarelo */
+.eb-botao {
+  display: block;
+  margin-top: 6px;
+  padding: 15px;
+  border: none;
+  border-radius: 12px;
+  background: var(--eb-amarelo);
+  color: var(--eb-verde-escuro);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.eb-botao:hover {
+  filter: brightness(0.95);
+}
+
+.eb-botao:disabled {
+  filter: grayscale(0.6);
+  cursor: wait;
+}
+
+.eb-link {
+  text-align: center;
+  font-size: 14px;
+  color: var(--eb-verde-texto);
+}
+
+.eb-aviso {
+  font-size: 11px;
+  text-align: center;
+  color: var(--eb-verde-texto);
+}
+
+/* Tela de resultado */
+.eb-resultado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.eb-resultado h1 {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.eb-resultado p {
+  color: var(--eb-verde-texto);
+}
+
+.eb-resultado .eb-botao {
+  align-self: stretch;
+}
+
+.eb-check {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--eb-verde);
+  color: #ffffff;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eb-check-off {
+  background: #e0a400;
+}
+
+.eb-vazio {
+  text-align: center;
+}
+
+.eb-rodape {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--eb-verde-texto);
+  margin-bottom: 30px;
+}
+
+@media (max-width: 500px) {
+  .eb-cabecalho {
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .compra-card h1 {
-    font-size: 25px;
+  .eb-timer {
+    text-align: left;
+  }
+
+  .eb-formas {
+    grid-template-columns: 1fr;
   }
 }

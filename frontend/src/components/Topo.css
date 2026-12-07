@@ -1,0 +1,83 @@
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 26px 24px;
+  border-bottom: 1px dashed rgba(239, 230, 210, 0.18);
+}
+
+.topo-marca {
+  text-decoration: none;
+}
+
+.logo-celebra {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  color: var(--creme);
+}
+
+.topo-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.topo-nav a,
+.topo-nav button {
+  border: 0;
+  background: none;
+  color: var(--texto-apagado);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topo-nav a:hover,
+.topo-nav button:hover,
+.topo-nav a.active {
+  color: var(--creme);
+}
+
+.topo-nav a.active {
+  border-bottom: 1px solid var(--ouro);
+}
+
+.topo-ola {
+  color: var(--creme-escuro);
+}
+
+.topo-nav .topo-destaque {
+  padding: 9px 16px;
+  border: 1px solid var(--ouro);
+  color: var(--ouro);
+}
+
+.topo-nav .topo-destaque:hover {
+  background: var(--ouro);
+  color: var(--tinta);
+}
+
+@media (max-width: 640px) {
+  .topo {
+    flex-direction: column;
+    padding: 20px 16px;
+  }
+
+  .topo-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    font-size: 13px;
+  }
+}

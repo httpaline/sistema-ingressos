@@ -1,153 +1,143 @@
-
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
+import CodigoBarras from '../components/CodigoBarras'
 import { buscarEventos } from '../services/eventos'
+import { eventosExemplo } from '../data/eventosExemplo'
+import {
+  diaEMes,
+  formatarClassificacao,
+  formatarData,
+  formatarHora,
+  formatarPreco,
+  temaDoEvento,
+} from '../utils/formatar'
 import './Eventos.css'
-
-const eventosExemplo = [
-  {
-    id: 1,
-    nome: 'Festival de Música',
-    dataHora: '2026-12-20T21:00:00',
-    local: 'Belo Horizonte - MG',
-    idadeMinima: 16,
-    menorPreco: 89.90,
-    esgotado: false,
-    vendasAbertas: true,
-  },
-  {
-    id: 2,
-    nome: 'Noite de Stand-up',
-    dataHora: '2026-12-22T20:00:00',
-    local: 'Contagem - MG',
-    idadeMinima: 14,
-    menorPreco: 45.00,
-    esgotado: false,
-    vendasAbertas: true,
-  },
-  {
-    id: 3,
-    nome: 'Festival Gastronômico',
-    dataHora: '2026-12-27T12:00:00',
-    local: 'Nova Lima - MG',
-    idadeMinima: 0,
-    menorPreco: 35.00,
-    esgotado: false,
-    vendasAbertas: true,
-  },
-]
 
 function Eventos() {
   const [eventos, setEventos] = useState(eventosExemplo)
-  const [erro, setErro] = useState('')
-  const estaLogado = Boolean(localStorage.getItem('token'))
+  const [aviso, setAviso] = useState('')
 
   useEffect(() => {
-    async function carregarEventos() {
+    async function carregar() {
       try {
-        const dados = await buscarEventos()
-        setEventos(dados)
-        setErro('')
-      } catch (error) {
-        setErro(
-          'Não foi possível carregar os eventos da API. Exibindo dados de demonstração.'
-        )
+        setEventos(await buscarEventos())
+        setAviso('')
+      } catch {
+        setAviso('Não conseguimos falar com o servidor. Mostrando eventos de exemplo.')
       }
     }
-
-    carregarEventos()
+    carregar()
   }, [])
 
-  function formatarData(data) {
-    return new Date(data).toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
-
-  function formatarClassificacao(idade) {
-    return idade === 0 ? 'L' : String(idade)
-  }
+  const destaque = eventos.find((e) => !e.esgotado && e.vendasAbertas) || eventos[0]
 
   return (
-    <main className="eventos-container">
-      <header className="eventos-header">
-        <h1>Ingressos</h1>
+    <div className="pagina">
+      <Topo />
 
-        <nav>
-            {estaLogado ? (
-                <Link to="/meus-pedidos">Meus pedidos</Link>
-            ) : (
-                <>
-                <Link to="/login">Entrar</Link>
-                <Link to="/cadastro">Criar conta</Link>
-                </>
-            )}
-        </nav>
-      </header>
+      <main className="eventos">
+        <section className="abertura">
+          <p className="rotulo abertura-sobre">Bilheteria · temporada 2026/27</p>
+          <h1 className="serif">
+            Toda noite merece <em>um ingresso</em> guardado na gaveta.
+          </h1>
+        </section>
 
-      <section className="eventos-banner">
-        <h2>Encontre seu próximo evento!</h2>
-        <p>
-          Shows, festivais e experiências incríveis esperam por você.
-        </p>
-      </section>
+        {destaque && <IngressoDestaque evento={destaque} />}
 
-      <section className="lista-eventos">
-        <h2>Eventos disponíveis</h2>
-        <p>Escolha seu próximo momento especial.</p>
+        <section className="cartazes">
+          <header className="cartazes-cabecalho">
+            <h2 className="serif">Em cartaz</h2>
+            <span className="rotulo">{eventos.length} eventos</span>
+          </header>
 
-        {erro && <p className="mensagem-erro">{erro}</p>}
+          {aviso && <p className="mensagem-erro">{aviso}</p>}
 
-        <div className="eventos-grid">
-          {eventos.map((evento) => {
-            const classificacao = formatarClassificacao(evento.idadeMinima)
+          <div className="cartazes-grade">
+            {eventos.map((evento) => (
+              <CartazEvento key={evento.id} evento={evento} />
+            ))}
+          </div>
+        </section>
+      </main>
 
-            return (
-              <Link
-                to={`/eventos/${evento.id}`}
-                className="evento-card"
-                key={evento.id}
-                >
-                <div className="evento-imagem">
-                  <span>🎟️</span>
-                  <span className="evento-categoria">EVENTO</span>
-                </div>
+      <footer className="rodape mono">Celebra · projeto acadêmico #ElasTech · Equipe 1</footer>
+    </div>
+  )
+}
 
-                <div className="evento-info">
-                  <span
-                    className={`classificacao classificacao-${classificacao}`}
-                  >
-                    {classificacao}
-                  </span>
+function IngressoDestaque({ evento }) {
+  const { dia, mes } = diaEMes(evento.dataHora)
 
-                  <h3>{evento.nome}</h3>
+  return (
+    <Link to={`/eventos/${evento.id}`} className="destaque recorte tom-vinho">
+      <div className="destaque-canhoto">
+        <CodigoBarras codigo={`CEL-${evento.id}`} largura={30} altura={150} />
+        <span className="destaque-vertical mono">
+          {dia} {mes} · {formatarHora(evento.dataHora)}
+        </span>
+      </div>
 
-                  <p>📅 {formatarData(evento.dataHora)}</p>
-                  <p>📍 {evento.local}</p>
+      <div className="destaque-corpo">
+        <span className="rotulo">Próximo na agenda</span>
+        <p className="destaque-data serif">{dia} {mes}</p>
+        <h2 className="serif">{evento.nome}</h2>
+        <p className="destaque-local">{evento.local}</p>
+        <p className="destaque-hora serif">{formatarHora(evento.dataHora)}</p>
+        <span className="destaque-cta mono">Garantir ingresso →</span>
+      </div>
 
-                  <div className="evento-preco">
-                    <span>A partir de</span>
-                    <strong>
-                      R$ {Number(evento.menorPreco).toFixed(2).replace('.', ',')}
-                    </strong>
-                  </div>
+      <div className="destaque-arte">
+        <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
+      </div>
+    </Link>
+  )
+}
 
-                  {evento.esgotado && <p>Ingressos esgotados</p>}
+function CartazEvento({ evento }) {
+  const indisponivel = evento.esgotado || !evento.vendasAbertas
 
-                  {!evento.esgotado && !evento.vendasAbertas && (
-                    <p>Vendas encerradas</p>
-                  )}
-                </div>
-              </Link>
-            )
-          })}
+  return (
+    <Link to={`/eventos/${evento.id}`} className={`cartaz-envoltorio ${indisponivel ? 'cartaz-off' : ''}`}>
+      <article className="cartaz selo">
+        <div className="cartaz-gravura">
+          <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
         </div>
-      </section>
-    </main>
+
+        <div className="cartaz-titulo">
+          <h3 className="serif">{evento.nome}</h3>
+          <span className="classificacao" title="Classificação etária">
+            {formatarClassificacao(evento.idadeMinima)}
+          </span>
+        </div>
+        <p className="cartaz-local mono">{evento.local}</p>
+
+        <dl className="cartaz-grade mono">
+          <div>
+            <dt>Data :</dt>
+            <dd>{formatarData(evento.dataHora)}</dd>
+          </div>
+          <div>
+            <dt>Hora :</dt>
+            <dd>{formatarHora(evento.dataHora)}</dd>
+          </div>
+          <div>
+            <dt>A partir de :</dt>
+            <dd>{formatarPreco(evento.menorPreco)}</dd>
+          </div>
+        </dl>
+
+        <p className="cartaz-rodape mono">
+          {evento.esgotado ? 'Lotação esgotada.' : !evento.vendasAbertas ? 'Vendas encerradas.' : 'Admite uma entrada por ingresso.'}
+        </p>
+
+        {indisponivel && (
+          <span className="carimbo cartaz-carimbo">{evento.esgotado ? 'Esgotado' : 'Encerrado'}</span>
+        )}
+      </article>
+    </Link>
   )
 }
 
