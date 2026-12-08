@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
+import CampoSenha from '../components/CampoSenha'
 import { fazerCadastro } from '../services/auth'
 import './Login.css'
 
@@ -75,7 +76,7 @@ function Cadastro() {
             </div>
 
             <label htmlFor="senha">Senha</label>
-            <input type="password" id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+            <CampoSenha id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
 
             {erro && <p className="mensagem-erro">{erro}</p>}
             {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}

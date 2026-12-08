@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
+import CampoSenha from '../components/CampoSenha'
 import { fazerLogin } from '../services/auth'
 import './Login.css'
 
@@ -56,7 +57,7 @@ function Login() {
             <input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
             <label htmlFor="senha">Senha</label>
-            <input type="password" id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+            <CampoSenha id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
 
             {erro && <p className="mensagem-erro">{erro}</p>}
 
