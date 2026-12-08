@@ -2,6 +2,7 @@ package com.ingressos.sistemaingressos.service;
 
 import com.ingressos.sistemaingressos.dto.AuthResponse;
 import com.ingressos.sistemaingressos.dto.LoginRequest;
+import com.ingressos.sistemaingressos.dto.MeResponse;
 import com.ingressos.sistemaingressos.dto.RegistroRequest;
 import com.ingressos.sistemaingressos.exception.CadastroDuplicadoException;
 import com.ingressos.sistemaingressos.exception.CredenciaisInvalidasException;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 @Service
@@ -25,6 +27,7 @@ public class AuthService {
     private final ClienteRepository clienteRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UsuarioLogadoService usuarioLogadoService;
 
     @Transactional
     public AuthResponse registrar(RegistroRequest registroRequest){
@@ -70,6 +73,21 @@ public class AuthService {
         return clienteRepository.findByUsuario(usuario)
                 .map(Cliente::getNome)
                 .orElse(usuario.getPerfil() == Perfil.ADMIN ? "Administrador" : "Portaria");
+    }
+
+    @Transactional(readOnly = true)
+    public MeResponse me() {
+        Usuario usuario = usuarioLogadoService.usuarioAtual();
+        Optional<Cliente> cliente = clienteRepository.findByUsuario(usuario);
+
+        return new MeResponse(
+                usuario.getId(),
+                nomeDe(usuario),
+                usuario.getEmail(),
+                usuario.getPerfil(),
+                cliente.map(Cliente::getCpf).orElse(null),
+                cliente.map(Cliente::getDataNascimento).orElse(null)
+        );
     }
 
 }
