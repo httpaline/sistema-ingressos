@@ -4,7 +4,9 @@ import com.ingressos.sistemaingressos.model.Setor;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -17,4 +19,12 @@ public interface SetorRepository extends JpaRepository<Setor, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Setor s WHERE s.id = :id")
     Optional<Setor> findByIdComTrava(Long id);
+    @Modifying
+    @Query("UPDATE Setor s SET s.disponivel = s.disponivel - :qtd " +
+            "WHERE s.id = :id AND s.disponivel >= :qtd")
+    int reservar(@Param("id")Long id, @Param("qtd") int qtd);
+
+    @Modifying
+    @Query("UPDATE Setor s SET s.disponivel = s.disponivel + :qtd WHERE s.id = :id")
+    int liberar(@Param("id") Long id, @Param("qtd") int qtd);
 }
