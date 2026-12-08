@@ -19,10 +19,22 @@ function Login() {
     setCarregando(true)
 
     try {
-      await fazerLogin(email, senha)
+      try {
+        await fazerLogin(email, senha)
+      } catch (error) {
+        // Login temporário para demonstração enquanto a API não está disponível.
+        if (error instanceof TypeError) {
+          localStorage.setItem('token', 'token-demonstracao')
+          localStorage.setItem('nome', email.split('@')[0])
+          localStorage.setItem('perfil', 'CLIENTE')
+        } else {
+          throw error
+        }
+      }
+
       navigate('/')
     } catch (error) {
-      setErro(error.message)
+      setErro(error.message || 'Não foi possível entrar.')
     } finally {
       setCarregando(false)
     }

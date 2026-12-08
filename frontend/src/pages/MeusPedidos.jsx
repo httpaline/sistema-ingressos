@@ -1,4 +1,5 @@
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './MeusPedidos.css'
 
@@ -10,7 +11,7 @@ const pedidosExemplo = [
     setor: 'Pista',
     quantidade: 2,
     total: 179.80,
-    status: 'Confirmado',
+    status: 'PAGO',
   },
   {
     id: 2,
@@ -19,12 +20,35 @@ const pedidosExemplo = [
     setor: 'Plateia',
     quantidade: 1,
     total: 45.00,
-    status: 'Confirmado',
+    status: 'PAGO',
   },
 ]
 
 function MeusPedidos() {
+    const [pedidos, setPedidos] = useState(pedidosExemplo)
+
+    function cancelarPedido(id) {
+        const confirmar = window.confirm(
+            'Tem certeza que deseja cancelar este pedido?'
+        )
+
+        if (!confirmar) return
+
+        setPedidos((pedidosAtuais) =>
+            pedidosAtuais.map((pedido) =>
+            pedido.id === id
+                ? {
+                    ...pedido,
+                    status: 'REEMBOLSADO',
+                    valorReembolsado: pedido.total,
+                }
+                : pedido
+            )
+        )
+    }
+
   return (
+    
     <main className="pedidos-container">
       <header className="pedidos-header">
         <h1>Meus pedidos</h1>
@@ -32,7 +56,7 @@ function MeusPedidos() {
       </header>
 
       <section className="pedidos-lista">
-        {pedidosExemplo.map((pedido) => (
+        {pedidos.map((pedido) => (
           <article className="pedido-card" key={pedido.id}>
             <div>
               <span className="pedido-numero">
@@ -51,9 +75,28 @@ function MeusPedidos() {
                 R$ {pedido.total.toFixed(2).replace('.', ',')}
               </strong>
 
-              <span className="pedido-status">
+            <span
+                className={`pedido-status pedido-status-${pedido.status.toLowerCase().replaceAll('_', '-')}`}
+                >
                 {pedido.status}
-              </span>
+            </span>
+
+            {pedido.status === 'REEMBOLSADO' && (
+                <p className="mensagem-reembolso">
+                    Reembolso de R$ {pedido.valorReembolsado
+                    ?.toFixed(2)
+                    .replace('.', ',')} registrado.
+                </p>
+            )}
+
+            {pedido.status === 'PAGO' && (
+                <button
+                    className="botao-cancelar"
+                    onClick={() => cancelarPedido(pedido.id)}
+                >
+                    Cancelar pedido
+                </button>
+                )}
             </div>
           </article>
         ))}

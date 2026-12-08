@@ -5,8 +5,11 @@ async function requisicao(url, options = {}) {
   const token = localStorage.getItem('token')
 
   const headers = {
-    'Content-Type': 'application/json',
     ...options.headers,
+  }
+
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json'
   }
 
   if (token) {
@@ -18,8 +21,6 @@ async function requisicao(url, options = {}) {
     headers,
   })
 
-  const dados = await resposta.json()
-
   if (resposta.status === 401) {
     localStorage.removeItem('token')
     localStorage.removeItem('nome')
@@ -30,8 +31,13 @@ async function requisicao(url, options = {}) {
     throw new Error('Sua sessão expirou. Faça login novamente.')
   }
 
+  const texto = await resposta.text()
+  const dados = texto ? JSON.parse(texto) : null
+
   if (!resposta.ok) {
-    throw new Error(dados.mensagem || 'Erro ao realizar requisição')
+    throw new Error(
+      dados?.mensagem || 'Erro ao realizar requisição'
+    )
   }
 
   return dados
