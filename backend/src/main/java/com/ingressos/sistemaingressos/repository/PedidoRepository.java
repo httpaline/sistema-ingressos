@@ -10,6 +10,8 @@ import java.util.List;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
+    List<Pedido> findByClienteId(Long clienteId);
+
     List<Pedido> findByClienteIdAndStatus(Long clienteId, StatusPedido status);
 
     long countByClienteIdAndStatusIn(Long clienteId, Collection<StatusPedido> status);
