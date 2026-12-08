@@ -3,6 +3,7 @@ package com.ingressos.sistemaingressos.service;
 import com.ingressos.sistemaingressos.dto.AuthResponse;
 import com.ingressos.sistemaingressos.dto.LoginRequest;
 import com.ingressos.sistemaingressos.dto.RegistroRequest;
+import com.ingressos.sistemaingressos.exception.CadastroDuplicadoException;
 import com.ingressos.sistemaingressos.exception.CredenciaisInvalidasException;
 import com.ingressos.sistemaingressos.model.Cliente;
 import com.ingressos.sistemaingressos.model.Usuario;
@@ -30,10 +31,10 @@ public class AuthService {
         String email = registroRequest.email().trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(email)) {
-            throw new IllegalStateException("E-mail já cadastrado");
+            throw new CadastroDuplicadoException("E-mail já cadastrado");
         }
         if (clienteRepository.existsByCpf(registroRequest.cpf())) {
-            throw new IllegalStateException("CPF já cadastrado");
+            throw new CadastroDuplicadoException("CPF já cadastrado");
         }
 
         Usuario usuario = new Usuario();
