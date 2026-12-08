@@ -2,6 +2,7 @@ package com.ingressos.sistemaingressos.service;
 
 import com.ingressos.sistemaingressos.dto.PedidoRequest;
 import com.ingressos.sistemaingressos.dto.PedidoResponse;
+import com.ingressos.sistemaingressos.dto.ResultadoRisco;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.*;
 import com.ingressos.sistemaingressos.model.enums.StatusEvento;
@@ -34,9 +35,12 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final IngressoRepository ingressoRepository;
     private final UsuarioLogadoService usuarioLogadoService;
+    private final AntifraudeService antifraudeService;
 
     @Value("${pedido.expiracao-minutos:15}")
     private int expiracaoMinutos;
+
+    // ===== Parte 3: criação do pedido =====
 
     @Transactional
     public PedidoResponse criar(PedidoRequest req) {
@@ -93,5 +97,83 @@ public class PedidoService {
             ingressos.add(ingressoRepository.save(ing));
         }
         return PedidoResponse.de(pedido, ingressos);
+    }
+
+    // ===== Parte 4: ciclo do pedido =====
+
+    public List<Pedido> listarPedidosDoCliente(Long clienteId) {
+        return pedidoRepository.findByClienteId(clienteId);
+    }
+
+    public Pedido pagarPedido(Long pedidoId) {
+
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+
+        if (pedido.getStatus() != StatusPedido.AGUARDANDO_PAGAMENTO) {
+            throw new NegocioException("Pedido não pode ser pago neste status");
+        }
+
+
+        ResultadoRisco resultado = antifraudeService.avaliar(pedido);
+
+        pedido.setScoreRisco(resultado.score());
+        pedido.setOrigemRisco(resultado.origem());
+        pedido.setDataPagamento(LocalDateTime.now());
+
+        if (resultado.altoRisco()) {
+            pedido.setStatus(StatusPedido.EM_ANALISE);
+        }
+        else {
+            pedido.setStatus(StatusPedido.PAGO);
+        }
+
+        return pedidoRepository.save(pedido);
+    }
+
+    public Pedido cancelarPedido(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+
+        if (pedido.getStatus() == StatusPedido.PAGO) {
+            throw new NegocioException("Cancelamento de pedido pago ainda não foi implementado");
+        }
+
+        if (pedido.getStatus() == StatusPedido.CANCELADO) {
+            throw new NegocioException("Pedido já está cancelado");
+        }
+
+        if (pedido.getStatus() == StatusPedido.RECUSADO) {
+            throw new NegocioException("Pedido recusado não pode ser cancelado");
+        }
+
+        pedido.setStatus(StatusPedido.CANCELADO);
+        pedido.setDataCancelamento(LocalDateTime.now());
+
+        return pedidoRepository.save(pedido);
+    }
+
+    public Pedido aprovarPedido(Long pedidoId) {
+
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+
+        if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
+            throw new NegocioException("Apenas pedidos em análise podem ser aprovados");
+        }
+
+        pedido.setStatus(StatusPedido.PAGO);
+
+        return pedidoRepository.save(pedido);
+    }
+
+    public Pedido recusarPedido(Long pedidoId) {
+
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+
+        if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
+            throw new NegocioException("Apenas pedidos em análise podem ser recusados");
+        }
+
+        pedido.setStatus(StatusPedido.RECUSADO);
+
+        return pedidoRepository.save(pedido);
     }
 }
