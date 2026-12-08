@@ -12,8 +12,15 @@ import {
   formatarHora,
   formatarPreco,
   temaDoEvento,
+  tomPorPosicao,
 } from '../utils/formatar'
 import './Eventos.css'
+
+const PASSOS = [
+  { titulo: 'Escolha a noite', texto: 'Veja os eventos em cartaz, escolha o setor e quantos ingressos quer (até 4).' },
+  { titulo: 'Pague com calma', texto: 'Pix ou cartão pelo ElasBank. Seus lugares ficam guardados por 15 minutos.' },
+  { titulo: 'Mostre na entrada', texto: 'O ingresso aparece em Meus ingressos com um QR code. É só apresentar na porta.' },
+]
 
 function Eventos() {
   const [eventos, setEventos] = useState(eventosExemplo)
@@ -60,6 +67,25 @@ function Eventos() {
               <CartazEvento key={evento.id} evento={evento} />
             ))}
           </div>
+        </section>
+
+        <section className="passos">
+          <header className="cartazes-cabecalho">
+            <h2 className="serif">Como funciona</h2>
+            <span className="rotulo">3 passos</span>
+          </header>
+
+          <ol className="passos-lista">
+            {PASSOS.map((passo, i) => (
+              <li key={passo.titulo} className={`passo recorte ${tomPorPosicao(i)}`}>
+                <span className="passo-numero serif">{i + 1}</span>
+                <div>
+                  <h3 className="serif">{passo.titulo}</h3>
+                  <p>{passo.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
 

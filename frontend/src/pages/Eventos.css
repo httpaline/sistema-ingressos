@@ -258,6 +258,57 @@
   opacity: 0.6;
 }
 
+/* ---------- Como funciona ---------- */
+.passos {
+  margin-top: 72px;
+}
+
+.passos-lista {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  list-style: none;
+}
+
+.passo {
+  --canhoto: 84px;
+  --n: 14px;
+  display: grid;
+  grid-template-columns: var(--canhoto) 1fr;
+  align-items: center;
+  min-height: 150px;
+}
+
+.passo-numero {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-right: 2px dashed currentColor;
+  font-size: 46px;
+  font-weight: 700;
+}
+
+.passo > div {
+  padding: 20px 22px;
+}
+
+.passo h3 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.passo p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.tom-vinho .passo-numero,
+.tom-marinho .passo-numero {
+  color: var(--ouro);
+}
+
 .rodape {
   padding: 26px;
   border-top: 1px dashed rgba(239, 230, 210, 0.16);
@@ -267,6 +318,10 @@
 }
 
 @media (max-width: 860px) {
+  .passos-lista {
+    grid-template-columns: 1fr;
+  }
+
   .destaque {
     --canhoto: 76px;
     grid-template-columns: var(--canhoto) 1fr;
