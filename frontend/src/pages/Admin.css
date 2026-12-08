@@ -1,0 +1,66 @@
+
+.admin-container {
+  min-height: 100vh;
+  padding: 30px;
+  background: #f5f6fa;
+}
+
+.admin-card {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 35px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.admin-card h1 {
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.admin-card > p {
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.admin-opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.admin-opcao {
+  display: block;
+  padding: 25px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fafafa;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+
+.admin-opcao:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.admin-opcao h2 {
+  color: #333;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.admin-opcao p {
+  color: #666;
+  line-height: 1.5;
+}
+
+.admin-opcao span {
+  display: inline-block;
+  margin-top: 18px;
+  color: #2563eb;
+  font-weight: 600;
+}

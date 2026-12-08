@@ -98,3 +98,55 @@
     align-items: flex-start;
   }
 }
+
+    .botao-cancelar {
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    background: transparent;
+    color: #dc2626;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    }
+
+    .botao-cancelar:hover {
+    background: #dc2626;
+    color: #fff;
+    }
+
+    /* Status dos pedidos */
+
+.pedido-status-pago {
+  background: #e6f7ed;
+  color: #21834a;
+}
+
+.pedido-status-aguardando-pagamento {
+  background: #fff4d6;
+  color: #a66b00;
+}
+
+.pedido-status-cancelado {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.pedido-status-reembolsado {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.pedido-status-em-analise {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.mensagem-reembolso {
+  margin-top: 8px;
+  color: #6c3ce9;
+  font-size: 13px;
+  font-weight: 600;
+}
