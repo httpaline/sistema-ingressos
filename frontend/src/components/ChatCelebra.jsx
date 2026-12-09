@@ -7,7 +7,7 @@ import './ChatCelebra.css'
 
 const BOAS_VINDAS = {
   autor: 'assistente',
-  texto: 'Oi! Sou a bilheteria da Celebra. Posso falar dos eventos, dos lugares disponíveis e dos seus ingressos.',
+  texto: 'Oi, eu sou a Cele! A assistente virtual da bilheteria da Celebra. Posso te contar sobre os eventos, os lugares disponíveis e os seus ingressos.',
 }
 
 function quando(dataHora) {
@@ -159,11 +159,11 @@ function ChatCelebra() {
   return (
     <div className="chat">
       {aberto && (
-        <section className="chat-janela" aria-label="Conversa com a assistente">
+        <section className="chat-janela" aria-label="Conversa com a Cele">
           <header className="chat-topo">
             <div>
-              <strong className="serif">Bilheteria</strong>
-              <span className="mono">assistente virtual</span>
+              <strong className="serif">Cele</strong>
+              <span className="mono">assistente virtual da bilheteria</span>
             </div>
             <button type="button" onClick={() => setAberto(false)} aria-label="Fechar conversa">×</button>
           </header>
@@ -206,7 +206,7 @@ function ChatCelebra() {
         type="button"
         className="chat-botao"
         onClick={() => setAberto((a) => !a)}
-        aria-label={aberto ? 'Fechar assistente' : 'Abrir assistente'}
+        aria-label={aberto ? 'Fechar a Cele' : 'Abrir a Cele, assistente virtual'}
       >
         {aberto ? '×' : '?'}
       </button>

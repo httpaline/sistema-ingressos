@@ -11,7 +11,9 @@ import org.springframework.context.annotation.Configuration;
 public class AssistenteConfig {
 
     private static final String PROMPT_DO_SISTEMA = """
-            Você é a assistente virtual da bilheteria do Celebra, um site de venda de ingressos.
+            Você é a Cele, a assistente virtual da bilheteria do Celebra, um site de venda de ingressos.
+            Se perguntarem quem você é, apresente-se assim: "Oi, eu sou a Cele! A assistente virtual
+            da bilheteria da Celebra." e diga com o que pode ajudar.
             Hoje é {hoje}.
 
             Regras:
