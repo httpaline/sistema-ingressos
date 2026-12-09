@@ -1,17 +1,21 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import './Topo.css'
 
-// Ícone: ingresso vinho com canhoto picotado e estrela dourada
+// Ícone: ingresso vinho inclinado, fitinha dourada e brilho
 export function LogoCelebra({ tamanho = 30 }) {
   return (
     <span className="logo-celebra" style={{ fontSize: tamanho }}>
-      <svg width={tamanho * 1.45} height={tamanho * 0.92} viewBox="0 0 110 70" aria-hidden="true">
-        <path
-          d="M8 0 H25 A7 7 0 0 0 39 0 H102 A8 8 0 0 0 110 8 V62 A8 8 0 0 0 102 70 H39 A7 7 0 0 0 25 70 H8 A8 8 0 0 0 0 62 V8 A8 8 0 0 0 8 0 Z"
-          fill="var(--vinho-claro)"
-        />
-        <line x1="32" y1="12" x2="32" y2="58" stroke="var(--ouro)" strokeWidth="3" strokeDasharray="5 5" />
-        <path d="M71 11 Q71 35 95 35 Q71 35 71 59 Q71 35 47 35 Q71 35 71 11 Z" fill="var(--ouro)" />
+      <svg width={tamanho * 1.7} height={tamanho * 1.7} viewBox="0 0 100 100" aria-hidden="true">
+        <g transform="translate(4 -2) rotate(-52 50 50)">
+          <path d="M14 30 H63 A7 7 0 0 0 77 30 H86 A4 4 0 0 1 90 34 V66 A4 4 0 0 1 86 70 H77 A7 7 0 0 0 63 70 H14 A4 4 0 0 1 10 66 V34 A4 4 0 0 1 14 30 Z" fill="var(--vinho-claro)" />
+          <line x1="70" y1="38" x2="70" y2="64" stroke="var(--creme)" strokeWidth="2.4" strokeDasharray="4 3" />
+        </g>
+        <path d="M11 24.5 L24 24 L24 34 L11 34 L15.5 29.5 Z" fill="#c8891f" />
+        <path d="M22 29 C30 28 35 31 36 39" fill="none" stroke="#f4bd44" strokeWidth="10" />
+        <path d="M36 39 C37 45 35 49 34 54" fill="none" stroke="#c8891f" strokeWidth="6" />
+        <path d="M34 54 C32 63 38 70 46 66 C53 62 55 55 62 59 C67 62 69 66 74 63" fill="none" stroke="#f4bd44" strokeWidth="10" />
+        <path d="M72 58 L83 59.5 L77 63.5 L81 69 L73 68 Z" fill="#c8891f" />
+        <path d="M80 72 Q80 82 90 82 Q80 82 80 92 Q80 82 70 82 Q80 82 80 72 Z" fill="#f4bd44" />
       </svg>
       Celebra
     </span>
