@@ -12,6 +12,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByClienteId(Long clienteId);
 
+    List<Pedido> findByClienteIdOrderByDataCriacaoDesc(Long clienteId);
+
+    List<Pedido> findByStatusOrderByScoreRiscoDescDataCriacaoAsc(StatusPedido status);
+
+    List<Pedido> findByStatusAndDataExpiracaoBefore(StatusPedido status, LocalDateTime limite);
+
     List<Pedido> findByClienteIdAndStatus(Long clienteId, StatusPedido status);
 
     long countByClienteIdAndStatusIn(Long clienteId, Collection<StatusPedido> status);

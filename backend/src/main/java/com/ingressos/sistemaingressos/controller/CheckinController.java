@@ -1,9 +1,9 @@
 package com.ingressos.sistemaingressos.controller;
 
+import com.ingressos.sistemaingressos.dto.CheckinResponse;
 import com.ingressos.sistemaingressos.service.CheckinService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/checkin")
@@ -16,7 +16,8 @@ public class CheckinController {
     }
 
     @PostMapping("/{codigo}")
-    public String realizarCheckin(@PathVariable UUID codigo) {
+    @PreAuthorize("hasAnyRole('PORTARIA', 'ADMIN')")
+    public CheckinResponse realizarCheckin(@PathVariable String codigo) {
         return checkinService.realizarCheckin(codigo);
     }
 }
