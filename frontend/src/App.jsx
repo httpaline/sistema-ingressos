@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Eventos from './pages/Eventos'
 import EventoDetalhes from './pages/EventoDetalhes'
 import Agenda from './pages/Agenda.jsx'
+import Carrinho from './pages/Carrinho.jsx'
 import Compra from './pages/Compra.jsx'
 import MeusPedidos from './pages/MeusPedidos.jsx'
 import Login from './pages/Login.jsx'
@@ -28,6 +29,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Eventos />} />
         <Route path="/agenda" element={<Agenda />} />
+        <Route path="/carrinho" element={<Carrinho />} />
         <Route path="/eventos/:id" element={<EventoDetalhes />} />
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />

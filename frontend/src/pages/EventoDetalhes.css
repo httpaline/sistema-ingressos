@@ -250,3 +250,24 @@
     transform: none;
   }
 }
+
+/* Segundo botão: adicionar ao carrinho */
+.detalhe-compra .botao-contorno {
+  margin-top: 10px;
+  background: transparent;
+  color: var(--ouro);
+  border: 1px solid var(--ouro);
+}
+
+.detalhe-compra .botao-contorno:hover:not(:disabled) {
+  background: rgba(200, 160, 80, 0.12);
+}
+
+.detalhe-compra .mensagem-sucesso {
+  margin-top: 16px;
+}
+
+.detalhe-compra .mensagem-sucesso a {
+  color: inherit;
+  font-weight: 600;
+}

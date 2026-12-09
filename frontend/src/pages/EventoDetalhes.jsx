@@ -5,6 +5,7 @@ import Gravura from '../components/Gravura'
 import { buscarEventoPorId } from '../services/eventos'
 import { eventosExemplo } from '../data/eventosExemplo'
 import { criarPedido } from '../services/pedidos'
+import { LIMITE_POR_EVENTO, adicionarAoCarrinho, quantidadeDoEvento } from '../services/carrinho'
 import {
   diaEMes,
   formatarClassificacao,
@@ -26,6 +27,7 @@ function EventoDetalhes() {
   const [quantidade, setQuantidade] = useState(1)
   const [reservando, setReservando] = useState(false)
   const [erroCompra, setErroCompra] = useState('')
+  const [avisoCarrinho, setAvisoCarrinho] = useState('')
 
   useEffect(() => {
     async function carregar() {
@@ -62,9 +64,23 @@ function EventoDetalhes() {
   }
 
   const setor = evento.setores.find((s) => s.id === setorId)
-  const maximo = Math.min(4, setor?.disponivel ?? 0)
+  // Limite de 4 por evento, contando o que já está no carrinho
+  const noCarrinho = quantidadeDoEvento(evento.id)
+  const maximo = Math.min(LIMITE_POR_EVENTO - noCarrinho, setor?.disponivel ?? 0)
   const total = setor ? setor.preco * quantidade : 0
   const { dia, mes } = diaEMes(evento.dataHora)
+
+  function colocarNoCarrinho() {
+    if (quantidade > maximo) {
+      setErroCompra(`O limite é de ${LIMITE_POR_EVENTO} ingressos por evento, somando o carrinho.`)
+      return
+    }
+    adicionarAoCarrinho(evento, setor, quantidade)
+    setErroCompra('')
+    setAvisoCarrinho(`${quantidade} ingresso(s) de ${setor.nome} no carrinho.`)
+    setSetorId(null)
+    setQuantidade(1)
+  }
 
   async function continuar() {
     if (!localStorage.getItem('token')) {
@@ -136,6 +152,7 @@ function EventoDetalhes() {
                     onClick={() => {
                       setSetorId(s.id)
                       setQuantidade(1)
+                      setAvisoCarrinho('')
                     }}
                   >
                     <span className="setor-canhoto mono">{String(i + 1).padStart(2, '0')}</span>
@@ -159,7 +176,9 @@ function EventoDetalhes() {
                 <span className="mono" aria-live="polite">{quantidade}</span>
                 <button type="button" onClick={() => setQuantidade((q) => q + 1)} disabled={!setor || quantidade >= maximo} aria-label="Mais um">+</button>
               </div>
-              <small className="mono">máx. 4 por pedido</small>
+              <small className="mono">
+                máx. {LIMITE_POR_EVENTO} por evento{noCarrinho > 0 && ` · ${noCarrinho} no carrinho`}
+              </small>
             </div>
 
             <div className="detalhe-total">
@@ -167,9 +186,18 @@ function EventoDetalhes() {
               <strong className="serif">{formatarPreco(total)}</strong>
             </div>
 
-            <button type="button" className="botao detalhe-botao" disabled={!setor || !evento.vendasAbertas || reservando} onClick={continuar}>
-              {reservando ? 'Reservando seus lugares…' : setor ? 'Continuar para o pagamento' : 'Escolha um setor'}
+            <button type="button" className="botao detalhe-botao" disabled={!setor || !evento.vendasAbertas || reservando || maximo < 1} onClick={continuar}>
+              {reservando ? 'Reservando seus lugares…' : setor ? 'Comprar agora' : 'Escolha um setor'}
             </button>
+            <button type="button" className="botao botao-contorno detalhe-botao" disabled={!setor || !evento.vendasAbertas || maximo < 1} onClick={colocarNoCarrinho}>
+              Adicionar ao carrinho
+            </button>
+
+            {avisoCarrinho && (
+              <p className="mensagem-sucesso" role="status">
+                {avisoCarrinho} <Link to="/carrinho">Ver carrinho →</Link>
+              </p>
+            )}
 
             {erroCompra && <p className="mensagem-erro">{erroCompra}</p>}
 

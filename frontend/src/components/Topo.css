@@ -81,3 +81,23 @@
     font-size: 13px;
   }
 }
+
+/* Carrinho com o número de ingressos */
+.topo-carrinho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topo-carrinho-numero {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--ouro);
+  color: var(--tinta);
+  font-size: 12px;
+  font-weight: 700;
+}

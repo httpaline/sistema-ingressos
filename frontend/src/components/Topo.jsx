@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { quantidadeNoCarrinho } from '../services/carrinho'
 import './Topo.css'
 
 // Ícone: ingresso vinho inclinado, fitinha dourada e brilho
@@ -27,6 +29,21 @@ function Topo() {
   const nome = localStorage.getItem('nome')
   const logada = Boolean(localStorage.getItem('token'))
   const perfil = localStorage.getItem('perfil')
+  const [noCarrinho, setNoCarrinho] = useState(() => quantidadeNoCarrinho())
+
+  // Atualiza o número do carrinho quando ele muda (nesta aba ou em outra)
+  useEffect(() => {
+    const atualizar = () => setNoCarrinho(quantidadeNoCarrinho())
+    window.addEventListener('carrinho', atualizar)
+    window.addEventListener('storage', atualizar)
+    return () => {
+      window.removeEventListener('carrinho', atualizar)
+      window.removeEventListener('storage', atualizar)
+    }
+  }, [])
+
+  // Admin e portaria não compram, então não veem o carrinho
+  const mostraCarrinho = !logada || perfil === 'CLIENTE'
 
   function sair() {
     localStorage.removeItem('token')
@@ -45,6 +62,12 @@ function Topo() {
       <nav className="topo-nav">
         <NavLink to="/" end>Eventos</NavLink>
         <NavLink to="/agenda">Agenda</NavLink>
+        {mostraCarrinho && (
+          <NavLink to="/carrinho" className="topo-carrinho" aria-label={`Carrinho, ${noCarrinho} ingresso(s)`}>
+            Carrinho
+            {noCarrinho > 0 && <span className="topo-carrinho-numero">{noCarrinho}</span>}
+          </NavLink>
+        )}
         {logada ? (
           <>
             {perfil === 'CLIENTE' && <NavLink to="/meus-pedidos">Meus ingressos</NavLink>}
