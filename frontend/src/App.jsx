@@ -6,6 +6,7 @@ import MeusPedidos from './pages/MeusPedidos.jsx'
 import Login from './pages/Login.jsx'
 import Cadastro from './pages/Cadastro.jsx'
 import Analise from './pages/Analise.jsx'
+import Programacao from './pages/Programacao.jsx'
 import Checkin from './pages/Checkin.jsx'
 import ChatCelebra from './components/ChatCelebra.jsx'
 import './App.css'
@@ -30,6 +31,7 @@ function App() {
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/compra" element={<Protegida perfis={['CLIENTE']}><Compra /></Protegida>} />
         <Route path="/meus-pedidos" element={<Protegida perfis={['CLIENTE']}><MeusPedidos /></Protegida>} />
+        <Route path="/admin/eventos" element={<Protegida perfis={['ADMIN']}><Programacao /></Protegida>} />
         <Route path="/admin/analise" element={<Protegida perfis={['ADMIN']}><Analise /></Protegida>} />
         <Route path="/portaria" element={<Protegida perfis={['PORTARIA', 'ADMIN']}><Checkin /></Protegida>} />
         <Route path="*" element={<Navigate to="/" replace />} />

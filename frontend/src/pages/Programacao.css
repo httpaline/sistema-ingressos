@@ -1,0 +1,182 @@
+/* Programação do admin: criar eventos e setores */
+.operacao:has(.programacao) {
+  max-width: 1180px;
+}
+
+.programacao {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.programacao-form {
+  --canhoto: 0px;
+  display: grid;
+  gap: 6px;
+  padding: 26px 28px 30px;
+}
+
+.programacao-form h2 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.programacao-form label {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.programacao-form input,
+.programacao-form textarea,
+.programacao-form select {
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 2px solid var(--tinta);
+  background: transparent;
+  color: var(--tinta);
+  font-family: var(--mono);
+  font-size: 16px;
+  resize: vertical;
+}
+
+.programacao-form input:focus,
+.programacao-form textarea:focus,
+.programacao-form select:focus {
+  outline: none;
+  border-bottom-color: var(--vinho);
+}
+
+.programacao-form .botao {
+  margin-top: 18px;
+  background: var(--vinho);
+  color: var(--creme);
+}
+
+.programacao-form .botao:hover:not(:disabled) {
+  background: var(--vinho-claro);
+}
+
+.programacao-lista {
+  display: grid;
+  gap: 14px;
+}
+
+.programacao-item {
+  padding: 18px 22px;
+  border: 1px solid #3a332a;
+  border-radius: 8px;
+  background: var(--fundo-claro);
+}
+
+.programacao-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: start;
+}
+
+.programacao-linha h3 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.programacao-linha .mono {
+  margin-top: 4px;
+  color: var(--texto-apagado);
+  font-size: 14px;
+}
+
+.programacao-estado {
+  margin-top: 6px;
+  color: var(--ouro);
+  font-size: 14px;
+}
+
+.programacao-acoes {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  flex-shrink: 0;
+}
+
+.programacao-acoes button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+}
+
+.programacao-acoes .programacao-cancelar {
+  color: #e08a80;
+}
+
+.programacao-setores {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed #4a4236;
+  display: grid;
+  gap: 16px;
+}
+
+.programacao-setores table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.programacao-setores th,
+.programacao-setores td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid #332d25;
+}
+
+.programacao-setores th {
+  color: var(--texto-apagado);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.programacao-setor-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.programacao-setor-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-apagado);
+}
+
+.programacao-setor-form input {
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 2px solid #5a5143;
+  background: transparent;
+  color: var(--texto-claro);
+  font-family: var(--mono);
+  font-size: 16px;
+  min-width: 0;
+}
+
+.programacao-setor-form input:focus {
+  outline: none;
+  border-bottom-color: var(--ouro);
+}
+
+@media (max-width: 900px) {
+  .programacao {
+    grid-template-columns: 1fr;
+  }
+
+  .programacao-setor-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}

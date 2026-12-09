@@ -47,6 +47,7 @@ function Topo() {
         {logada ? (
           <>
             {perfil === 'CLIENTE' && <NavLink to="/meus-pedidos">Meus ingressos</NavLink>}
+            {perfil === 'ADMIN' && <NavLink to="/admin/eventos">Programação</NavLink>}
             {perfil === 'ADMIN' && <NavLink to="/admin/analise">Análise</NavLink>}
             {(perfil === 'PORTARIA' || perfil === 'ADMIN') && <NavLink to="/portaria">Portaria</NavLink>}
             <span className="topo-ola">Olá, {nome?.split(' ')[0] || 'cliente'}</span>
