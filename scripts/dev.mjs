@@ -1,7 +1,10 @@
-// Sobe o projeto inteiro com um comando: banco (MySQL no Docker), backend e front.
+// Sobe o projeto inteiro com um comando: banco (MySQL no Docker), API do
+// antifraude (Python), backend e front.
 //
-//   npm run dev        -> MySQL no Docker + backend + front
-//   npm run dev:h2     -> banco H2 em memória (sem Docker) + backend + front
+//   npm run dev        -> MySQL no Docker + antifraude + backend + front
+//   npm run dev:h2     -> banco H2 em memória (sem Docker) + antifraude + backend + front
+//
+// O antifraude é opcional: sem Python, o script avisa e segue; o backend usa as regras.
 //
 // Ctrl+C para tudo (o MySQL continua ligado; use `npm run db:stop` para desligar).
 
@@ -16,7 +19,7 @@ const USAR_H2 = process.argv.includes('--h2')
 const WINDOWS = process.platform === 'win32'
 const CONTAINER = 'sistema-ingressos-mysql'
 
-const COR = { banco: 36, backend: 33, front: 35, dev: 32, erro: 31 }
+const COR = { banco: 36, antifraude: 34, backend: 33, front: 35, dev: 32, aviso: 33, erro: 31 }
 function log(origem, texto) {
   const prefixo = `\x1b[${COR[origem] || 37}m[${origem}]\x1b[0m`
   for (const linha of String(texto).split(/\r?\n/)) {
@@ -95,19 +98,54 @@ async function subirMysql() {
   log('banco', 'MySQL pronto na porta 3306.')
 }
 
+// ---------- Antifraude (Python) ----------
+const ML = join(RAIZ, 'ml')
+const PYTHON_DA_VENV = join(ML, '.venv', WINDOWS ? 'Scripts/python.exe' : 'bin/python')
+
+function acharPython() {
+  const opcoes = WINDOWS ? [['py', ['-3.13']], ['py', ['-3']], ['python', []]] : [['python3', []]]
+  return opcoes.find(([cmd, args]) =>
+    spawnSync(cmd, [...args, '--version'], { stdio: 'ignore', shell: WINDOWS }).status === 0
+  )
+}
+
+// Devolve true se o antifraude pode subir; cria a .venv na primeira vez
+function prepararAntifraude() {
+  if (existsSync(PYTHON_DA_VENV)) return true
+  const python = acharPython()
+  if (!python) {
+    log('aviso', 'Python não encontrado: o antifraude fica desligado e o backend usa as regras.')
+    return false
+  }
+  log('antifraude', 'Criando o ambiente Python e instalando as dependências (só na primeira vez)...')
+  const [cmd, args] = python
+  const venv = spawnSync(cmd, [...args, '-m', 'venv', '.venv'], { cwd: ML, stdio: 'inherit', shell: WINDOWS })
+  const pip = venv.status === 0 &&
+    spawnSync(`"${PYTHON_DA_VENV}"`, ['-m', 'pip', 'install', '-q', '-r', 'requirements.txt'], { cwd: ML, stdio: 'inherit', shell: WINDOWS })
+  if (!pip || pip.status !== 0) {
+    log('aviso', 'Não deu para preparar o antifraude: o backend usa as regras.')
+    return false
+  }
+  return true
+}
+
 // ---------- Processos ----------
 const filhos = []
 
-function rodar(nome, comando, args, opcoes) {
+// opcional: se parar, só avisa (o resto continua no ar)
+function rodar(nome, comando, args, opcoes, opcional = false) {
   const filho = spawn(comando, args, { ...opcoes, shell: WINDOWS })
   filhos.push(filho)
   filho.stdout.on('data', (d) => log(nome, d))
   filho.stderr.on('data', (d) => log(nome, d))
   filho.on('exit', (codigo) => {
-    if (!encerrando) {
-      log('erro', `${nome} parou (código ${codigo}). Encerrando o resto.`)
-      encerrar()
+    if (encerrando) return
+    if (opcional) {
+      log('aviso', `${nome} parou (código ${codigo}). O backend segue usando as regras.`)
+      return
     }
+    log('erro', `${nome} parou (código ${codigo}). Encerrando o resto.`)
+    encerrar()
   })
   return filho
 }
@@ -116,7 +154,7 @@ let encerrando = false
 function encerrar() {
   if (encerrando) return
   encerrando = true
-  log('dev', 'Parando backend e front...')
+  log('dev', 'Parando antifraude, backend e front...')
   for (const f of filhos) {
     if (f.exitCode !== null) continue
     // No Windows, mata a árvore toda (o mvnw abre o java como filho)
@@ -147,6 +185,16 @@ if (!existsSync(join(frontend, 'node_modules'))) {
   if (r.status !== 0) sair('npm install do front falhou.')
 }
 
+// Antifraude antes do backend, para o backend já achá-lo na porta 8000
+let comAntifraude = false
+if (await portaAberta(8000)) {
+  log('aviso', 'A porta 8000 já está em uso: usando o antifraude que já está rodando.')
+  comAntifraude = true
+} else if (prepararAntifraude()) {
+  rodar('antifraude', `"${PYTHON_DA_VENV}"`, ['-m', 'uvicorn', 'api:app', '--port', '8000'], { cwd: ML }, true)
+  comAntifraude = true
+}
+
 const argsBackend = ['spring-boot:run']
 if (USAR_H2) argsBackend.push('-Dspring-boot.run.profiles=h2')
 rodar('backend', `"${join(RAIZ, 'backend', WINDOWS ? 'mvnw.cmd' : 'mvnw')}"`, argsBackend, {
@@ -157,4 +205,5 @@ rodar('backend', `"${join(RAIZ, 'backend', WINDOWS ? 'mvnw.cmd' : 'mvnw')}"`, ar
 rodar('front', 'npm', ['run', 'dev', '--', '--port', '5173', '--strictPort'], { cwd: frontend })
 
 await esperar(() => portaAberta(8080), 180, 'O backend')
-log('dev', 'Tudo no ar! Front: http://localhost:5173 · API: http://localhost:8080 · Ctrl+C para parar.')
+const antifraude = comAntifraude ? ' · Antifraude: http://localhost:8000' : ' · Antifraude: regras (sem Python)'
+log('dev', `Tudo no ar! Front: http://localhost:5173 · API: http://localhost:8080${antifraude} · Ctrl+C para parar.`)

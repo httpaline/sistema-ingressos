@@ -53,7 +53,7 @@ sistema-ingressos/
 │       └── service/      regras de negócio
 ├── frontend/           site em React
 ├── ml/                 modelo antifraude e API em Python (veja ml/README.md)
-├── scripts/dev.mjs     sobe banco, API e site com um comando (npm run dev)
+├── scripts/dev.mjs     sobe banco, antifraude, API e site com um comando (npm run dev)
 ├── package.json        atalhos npm da raiz
 ├── docker-compose.yml  MySQL
 └── .env.example        modelo das variáveis de ambiente
@@ -84,12 +84,14 @@ O site avisa antes da compra quando a cliente já atingiu o limite de 4 ingresso
 Com o Docker Desktop aberto e o `.env` preenchido (passo 2), na raiz do projeto:
 
 ```powershell
-npm run dev       # MySQL no Docker + API (8080) + site (5173)
+npm run dev       # MySQL no Docker + antifraude (8000) + API (8080) + site (5173)
 npm run dev:h2    # sem Docker: banco H2 em memória (os dados somem ao parar)
 npm run db:stop   # desliga o MySQL do Docker
 ```
 
-O script acha o JDK 21 sozinho, instala as dependências do front na primeira vez, espera o banco ficar pronto e mostra o log de cada parte com uma cor. `Ctrl+C` para a API e o site juntos.
+O script acha o JDK 21 sozinho, instala as dependências do front e do Python na primeira vez, espera o banco ficar pronto e mostra o log de cada parte com uma cor. `Ctrl+C` para tudo junto.
+
+O antifraude é opcional: se o computador não tiver Python, o script avisa e segue, e o backend calcula o risco por regras.
 
 Os passos abaixo fazem a mesma coisa à mão, uma parte por vez.
 
