@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { perguntarAssistente } from '../services/pedidos'
+import { buscarEventoPorId, buscarEventos } from '../services/eventos'
+import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
 import './ChatCelebra.css'
 
 const BOAS_VINDAS = {
@@ -8,11 +10,44 @@ const BOAS_VINDAS = {
   texto: 'Oi! Sou a bilheteria da Celebra. Posso falar dos eventos, dos lugares disponíveis e dos seus ingressos.',
 }
 
-// Perguntas comuns (FAQ). As de regra têm resposta fixa: aparecem na hora e
-// não gastam a cota da Groq. As que dependem de dados vão para a assistente.
+function quando(dataHora) {
+  return `${formatarData(dataHora).slice(0, 5)} às ${formatarHora(dataHora)}`
+}
+
+async function eventosAVenda() {
+  const eventos = (await buscarEventos())
+    .filter((e) => e.vendasAbertas && !e.esgotado)
+    .sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora))
+  return eventos
+}
+
+// Respostas montadas com os dados do site: sempre certas, sem depender da IA
+async function listaDeEventos() {
+  const eventos = await eventosAVenda()
+  if (eventos.length === 0) return 'No momento não há eventos com venda aberta.'
+  const linhas = eventos.map(
+    (e) => `- **${e.nome}** · ${quando(e.dataHora)} · a partir de ${formatarPreco(e.menorPreco)}`
+  )
+  return `Eventos à venda:\n${linhas.join('\n')}`
+}
+
+async function lugaresNoProximo() {
+  const [proximo] = await eventosAVenda()
+  if (!proximo) return 'No momento não há eventos com venda aberta.'
+  const evento = await buscarEventoPorId(proximo.id)
+  const setores = evento.setores.map((s) =>
+    s.disponivel > 0
+      ? `- ${s.nome}: ${s.disponivel} lugares · ${formatarPreco(s.preco)}`
+      : `- ${s.nome}: esgotado`
+  )
+  return `O próximo é **${evento.nome}**, ${quando(evento.dataHora)}:\n${setores.join('\n')}`
+}
+
+// Perguntas comuns (FAQ): respondidas na hora, sem gastar a cota da Groq.
+// As de eventos usam os dados reais do site; as de regra têm texto fixo.
 const PERGUNTAS_COMUNS = [
-  { pergunta: 'Quais eventos estão à venda?' },
-  { pergunta: 'Ainda tem lugar no próximo evento?' },
+  { pergunta: 'Quais eventos estão à venda?', buscar: listaDeEventos },
+  { pergunta: 'Ainda tem lugar no próximo evento?', buscar: lugaresNoProximo },
   { pergunta: 'Quais são os meus ingressos?' },
   {
     pergunta: 'Quantos ingressos posso comprar?',
@@ -72,17 +107,26 @@ function ChatCelebra() {
 
   if (!podeUsar) return null
 
-  function escolherPergunta({ pergunta, resposta }) {
+  async function escolherPergunta({ pergunta, resposta, buscar }) {
     if (pensando) return
-    if (!resposta) {
+    if (!resposta && !buscar) {
       enviar(pergunta)
       return
     }
-    setMensagens((atual) => [
-      ...atual,
-      { autor: 'cliente', texto: pergunta },
-      { autor: 'assistente', texto: resposta },
-    ])
+    setMensagens((atual) => [...atual, { autor: 'cliente', texto: pergunta }])
+    if (resposta) {
+      setMensagens((atual) => [...atual, { autor: 'assistente', texto: resposta }])
+      return
+    }
+    setPensando(true)
+    try {
+      const texto = await buscar()
+      setMensagens((atual) => [...atual, { autor: 'assistente', texto }])
+    } catch {
+      setMensagens((atual) => [...atual, { autor: 'erro', texto: 'Não consegui consultar os eventos agora. Tente de novo.' }])
+    } finally {
+      setPensando(false)
+    }
   }
 
   function enviarDigitado(event) {
