@@ -1,299 +1,192 @@
-
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
+import ElasBankLogo from '../components/ElasBankLogo'
+import { formatarPreco } from '../utils/formatar'
+import { cancelarPedido, pagarPedido } from '../services/pedidos'
 import './Compra.css'
-import Header from '../components/Header'
-import {
-  buscarCarrinho,
-  removerDoCarrinho,
-  limparCarrinho,
-} from '../services/carrinho'
+
+// RN12: o pedido expira em 15 minutos se não for pago.
+// O prazo vem da API (dataExpiracao do pedido criado).
+function segundosAte(data) {
+  return Math.max(0, Math.round((new Date(data) - new Date()) / 1000))
+}
 
 function Compra() {
+  const location = useLocation()
   const navigate = useNavigate()
-
-  const [itens, setItens] = useState(() => buscarCarrinho())
-
-  function verificarDisponibilidade(item) {
-    const eventos = JSON.parse(
-      localStorage.getItem('eventosAdmin') || '[]'
-    )
-
-    const eventoAtual = eventos.find(
-      (evento) =>
-        String(evento.id) === String(item.evento.id)
-    )
-
-    if (!eventoAtual) {
-      return {
-        disponivel: false,
-        mensagem: 'Evento não encontrado.',
-      }
-    }
-
-    const dataEvento = new Date(eventoAtual.dataHora)
-    const agora = new Date()
-
-    if (isNaN(dataEvento.getTime())) {
-      return {
-        disponivel: false,
-        mensagem: 'Data do evento inválida.',
-      }
-    }
-
-    if (agora >= dataEvento) {
-      return {
-        disponivel: false,
-        mensagem: 'Este evento já foi encerrado.',
-      }
-    }
-
-    const encerramentoVendas = new Date(
-      dataEvento.getTime() - 2 * 60 * 60 * 1000
-    )
-
-    if (agora >= encerramentoVendas) {
-      return {
-        disponivel: false,
-        mensagem: 'As vendas encerraram 2 horas antes do evento.',
-      }
-    }
-
-    if (eventoAtual.vendasAbertas === false) {
-      return {
-        disponivel: false,
-        mensagem: 'O administrador encerrou as vendas.',
-      }
-    }
-
-    const setores = eventoAtual.setores || []
-
-    const setorAtual = setores.find(
-      (setor) => String(setor.id) === String(item.setor.id)
-    )
-
-    if (!setorAtual) {
-      return {
-        disponivel: false,
-        mensagem: 'Este setor não está mais disponível.',
-      }
-    }
-
-    const quantidadeDisponivel = Number(
-      setorAtual.disponiveis ?? setorAtual.disponivel ?? 0
-    )
-
-    if (quantidadeDisponivel <= 0) {
-      return {
-        disponivel: false,
-        mensagem: 'Os ingressos deste setor estão esgotados.',
-      }
-    }
-
-    if (quantidadeDisponivel < item.quantidade) {
-      return {
-        disponivel: false,
-        mensagem: `Restam apenas ${quantidadeDisponivel} ingresso(s) neste setor.`,
-      }
-    }
-
-    return {
-      disponivel: true,
-      mensagem: 'Ingressos disponíveis.',
-    }
+  // Um pedido (Comprar agora) ou vários (carrinho): paga tudo junto
+  const pedidos = location.state?.pedidos || (location.state?.pedido ? [location.state.pedido] : null)
+  const compra = pedidos && {
+    id: pedidos.map((p) => `#${p.id}`).join(', '),
+    valorTotal: pedidos.reduce((soma, p) => soma + Number(p.valorTotal), 0),
+    // O prazo é o do pedido que expira primeiro
+    dataExpiracao: pedidos.map((p) => p.dataExpiracao).sort()[0],
+    voltarPara: pedidos.length > 1 ? '/agenda' : `/eventos/${pedidos[0].evento.id}`,
   }
 
-  const itensComStatus = itens.map((item) => ({
-    ...item,
-    disponibilidade: verificarDisponibilidade(item),
-  }))
+  const [forma, setForma] = useState('PIX')
+  const [etapa, setEtapa] = useState(() =>
+    compra && segundosAte(compra.dataExpiracao) === 0 ? 'expirado' : 'pagamento'
+  ) // pagamento | processando | aprovado | analise | expirado
+  const [erro, setErro] = useState('')
+  const [segundos, setSegundos] = useState(() => (compra ? segundosAte(compra.dataExpiracao) : 0))
 
-  const existeItemIndisponivel = itensComStatus.some(
-    (item) => !item.disponibilidade.disponivel
-  )
+  const expiracao = compra?.dataExpiracao
 
-  const totalCompra = itens.reduce(
-    (total, item) => total + item.total,
-    0
-  )
+  useEffect(() => {
+    if (etapa !== 'pagamento' || !expiracao) return
+    const timer = setInterval(() => {
+      const restante = segundosAte(expiracao)
+      setSegundos(restante)
+      if (restante === 0) setEtapa('expirado')
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [etapa, expiracao])
 
-  function adicionarMaisItens() {
-    navigate('/')
-  }
-
-  function removerItem(itemId) {
-    const confirmar = window.confirm(
-      'Deseja remover este ingresso do carrinho?'
-    )
-
-    if (!confirmar) return
-
-    const carrinhoAtualizado = removerDoCarrinho(itemId)
-    setItens(carrinhoAtualizado)
-  }
-
-  function esvaziarCarrinho() {
-    const confirmar = window.confirm(
-      'Tem certeza que deseja esvaziar todo o carrinho?'
-    )
-
-    if (!confirmar) return
-
-    limparCarrinho()
-    setItens([])
-  }
-
-  function irParaFinalizacao() {
-    const itensAtualizados = itens.map((item) => ({
-      ...item,
-      disponibilidade: verificarDisponibilidade(item),
-    }))
-
-    const itemIndisponivel = itensAtualizados.find(
-      (item) => !item.disponibilidade.disponivel
-    )
-
-    if (itemIndisponivel) {
-      alert(
-        `Não foi possível continuar a compra: ${itemIndisponivel.disponibilidade.mensagem}`
-      )
-      return
-    }
-
-    const token = localStorage.getItem('token')
-
-    if (!token) {
-      navigate('/login', {
-        state: {
-          origem: '/compra',
-        },
-      })
-      return
-    }
-
-    navigate('/pagamento', {
-      state: {
-        compra: itens,
-        total: totalCompra,
-      },
-    })
-  }
-
-  function formatarValor(valor) {
-    return Number(valor).toFixed(2).replace('.', ',')
-  }
-
-  if (itens.length === 0) {
+  if (!compra) {
     return (
-      <main className="compra-container">
-        <Header pagina="detalhes" />
-
-        <section className="compra-card">
-          <span className="carrinho-icone">🛒</span>
-
-          <h2>Seu carrinho está vazio.</h2>
-
-          <p>Escolha seus eventos e adicione ingressos ao carrinho.</p>
-
-          <Link to="/" className="compra-voltar">
-            Ver eventos
-          </Link>
+      <main className="eb-pagina">
+        <section className="eb-cartao eb-vazio">
+          <h1>Nenhuma compra selecionada</h1>
+          <Link to="/" className="eb-link">Voltar para a Celebra</Link>
         </section>
       </main>
     )
   }
 
+  // POST /pedidos/{id}/pagar: o antifraude decide entre PAGO e EM_ANALISE.
+  async function pagar() {
+    setErro('')
+    setEtapa('processando')
+    try {
+      const pagos = []
+      for (const p of pedidos) {
+        pagos.push(await pagarPedido(p.id))
+      }
+      setEtapa(pagos.some((p) => p.status === 'EM_ANALISE') ? 'analise' : 'aprovado')
+    } catch (error) {
+      setErro(error.message)
+      setEtapa('pagamento')
+    }
+  }
+
+  // Cancelar antes de pagar devolve os lugares na hora.
+  async function cancelar() {
+    try {
+      await Promise.allSettled(pedidos.map((p) => cancelarPedido(p.id)))
+    } catch {
+      // Se já expirou ou foi cancelado, só volta.
+    }
+    navigate(compra.voltarPara)
+  }
+
+  const minutos = String(Math.floor(segundos / 60)).padStart(2, '0')
+  const segs = String(segundos % 60).padStart(2, '0')
+
   return (
-    <main className="compra-container">
-      <Header pagina="detalhes" />
+    <main className="eb-pagina">
+      <header className="eb-topo">
+        <ElasBankLogo variante="branca" tamanho={30} />
+        <span className="eb-seguro">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          Ambiente seguro
+        </span>
+      </header>
 
-      <section className="compra-card">
-        <h1>Meu carrinho</h1>
-
-        <p>Confira os ingressos selecionados antes de continuar.</p>
-
-        {itensComStatus.map((item) => (
-          <div className="compra-resumo" key={item.itemId}>
-            <h2>{item.evento.nome}</h2>
-
-            <p>
-              <strong>Setor:</strong> {item.setor.nome}
-            </p>
-
-            <p>
-              <strong>Quantidade:</strong> {item.quantidade}
-            </p>
-
-            <p>
-              <strong>Valor unitário:</strong>{' '}
-              R$ {formatarValor(item.setor.preco)}
-            </p>
-
-            <h3>
-              Subtotal: R$ {formatarValor(item.total)}
-            </h3>
-
-            {!item.disponibilidade.disponivel && (
-              <p className="evento-mensagem-indisponivel">
-                {item.disponibilidade.mensagem}
-              </p>
-            )}
-
-            <button
-              type="button"
-              className="botao-remover"
-              onClick={() => removerItem(item.itemId)}
-            >
-              <span>🗑️</span>
-              Remover item
-            </button>
+      <section className="eb-cartao">
+        {etapa === 'aprovado' ? (
+          <div className="eb-resultado">
+            <div className="eb-check" aria-hidden="true">✓</div>
+            <h1>Pagamento aprovado</h1>
+            <p>Seus ingressos já estão em "Meus ingressos" na Celebra, com o QR code para a entrada.</p>
+            <Link to="/meus-pedidos" className="eb-botao">Ver meus ingressos</Link>
+            <Link to="/" className="eb-link">Voltar para a Celebra</Link>
           </div>
-        ))}
+        ) : etapa === 'analise' ? (
+          <div className="eb-resultado">
+            <div className="eb-check eb-check-analise" aria-hidden="true">…</div>
+            <h1>Compra em análise</h1>
+            <p>Sua compra está em análise. Avisaremos quando for aprovada. Seus lugares continuam reservados.</p>
+            <Link to="/meus-pedidos" className="eb-botao">Acompanhar em Meus ingressos</Link>
+            <Link to="/" className="eb-link">Voltar para a Celebra</Link>
+          </div>
+        ) : etapa === 'expirado' ? (
+          <div className="eb-resultado">
+            <div className="eb-check eb-check-off" aria-hidden="true">!</div>
+            <h1>Tempo esgotado</h1>
+            <p>A reserva expirou e os lugares voltaram para venda. Você pode tentar de novo.</p>
+            <Link to={compra.voltarPara} className="eb-botao">Escolher de novo</Link>
+          </div>
+        ) : (
+          <>
+            <div className="eb-cabecalho">
+              <div>
+                <span className="eb-rotulo">Celebra · {pedidos.length > 1 ? 'pedidos' : 'pedido'} {compra.id}</span>
+                <h1>{formatarPreco(compra.valorTotal)}</h1>
+              </div>
+              <div className={`eb-timer ${segundos < 120 ? 'eb-timer-alerta' : ''}`}>
+                <span className="eb-rotulo">Reserva expira em</span>
+                <strong>{minutos}:{segs}</strong>
+              </div>
+            </div>
 
-        <div className="compra-total-geral">
-          <h2>
-            Total da compra: R$ {formatarValor(totalCompra)}
-          </h2>
-        </div>
+            {pedidos.map((p) => (
+              <div className="eb-resumo" key={p.id}>
+                <div className="eb-resumo-tira" aria-hidden="true" />
+                <div className="eb-resumo-info">
+                  <strong>{p.evento.nome}</strong>
+                  <span>
+                    {p.setor.nome} · {p.quantidade}x {formatarPreco(p.valorTotal / p.quantidade)}
+                  </span>
+                </div>
+                <span className="eb-resumo-total">{formatarPreco(p.valorTotal)}</span>
+              </div>
+            ))}
 
-        <button
-          type="button"
-          className="botao-esvaziar"
-          onClick={esvaziarCarrinho}
-        >
-          <span>🗑️</span>
-          Esvaziar carrinho
-        </button>
+            <span className="eb-rotulo">Forma de pagamento</span>
+            <div className="eb-formas" role="radiogroup">
+              {[
+                { id: 'PIX', titulo: 'Pix', desc: 'Aprovação na hora' },
+                { id: 'CARTAO', titulo: 'Cartão elasbank', desc: 'Crédito em 1x' },
+              ].map((op) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={forma === op.id}
+                  key={op.id}
+                  className={`eb-forma ${forma === op.id ? 'eb-forma-ativa' : ''}`}
+                  onClick={() => setForma(op.id)}
+                >
+                  <span className="eb-radio" aria-hidden="true" />
+                  <span>
+                    <strong>{op.titulo}</strong>
+                    <small>{op.desc}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
 
-        <div className="compra-acoes">
-          <button
-            type="button"
-            className="botao-adicionar"
-            onClick={adicionarMaisItens}
-          >
-            Adicionar mais itens
-          </button>
+            <button type="button" className="eb-botao" onClick={pagar} disabled={etapa === 'processando'}>
+              {etapa === 'processando' ? 'Processando…' : `Pagar ${formatarPreco(compra.valorTotal)}`}
+            </button>
 
-          <button
-            type="button"
-            className="botao-comprar"
-            onClick={irParaFinalizacao}
-            disabled={existeItemIndisponivel}
-          >
-            Continuar
-          </button>
-        </div>
+            {erro && <p className="eb-erro" role="alert">{erro}</p>}
 
-        {existeItemIndisponivel && (
-          <p className="evento-mensagem-indisponivel">
-            Remova os ingressos indisponíveis para continuar.
-          </p>
+            <button type="button" className="eb-link eb-link-botao" onClick={cancelar}>
+              {pedidos.length > 1 ? 'Cancelar pedidos e voltar' : 'Cancelar pedido e voltar'}
+            </button>
+
+            <p className="eb-aviso">Pagamento simulado para fins acadêmicos. Nenhum dado de cartão é coletado.</p>
+          </>
         )}
-
-        <Link to="/" className="compra-voltar">
-          Voltar aos eventos
-        </Link>
       </section>
+
+      <footer className="eb-rodape">
+        <ElasBankLogo tamanho={18} /> <span>· processado com segurança</span>
+      </footer>
     </main>
   )
 }

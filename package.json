@@ -1,0 +1,11 @@
+{
+  "name": "sistema-ingressos",
+  "private": true,
+  "description": "Atalhos para rodar o projeto inteiro (banco, backend e front) com um comando",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:h2": "node scripts/dev.mjs --h2",
+    "db:stop": "docker stop sistema-ingressos-mysql"
+  }
+}

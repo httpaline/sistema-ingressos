@@ -1,0 +1,101 @@
+/* Agenda completa: todos os eventos com filtros */
+.agenda-abertura {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.agenda-abertura h1 {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.agenda-abertura p {
+  color: var(--texto-apagado);
+}
+
+.agenda-filtros {
+  --canhoto: 0px;
+  margin-top: 32px;
+  padding: 22px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: end;
+}
+
+.agenda-filtros label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.agenda-filtros input[type='date'],
+.agenda-filtros select {
+  min-width: 170px;
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 2px solid var(--tinta);
+  background: transparent;
+  color: var(--tinta);
+  font-family: var(--mono);
+  font-size: 16px;
+}
+
+.agenda-filtros input:focus,
+.agenda-filtros select:focus {
+  outline: none;
+  border-bottom-color: var(--vinho);
+}
+
+.agenda-filtros .agenda-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  font-weight: 500;
+}
+
+.agenda-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--vinho);
+}
+
+.agenda-filtros .agenda-limpar {
+  margin-left: auto;
+  margin-bottom: 10px;
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed currentColor;
+  color: var(--vinho);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.agenda-resultado {
+  margin-top: 48px;
+}
+
+.agenda-vazio {
+  color: var(--texto-apagado);
+}
+
+@media (max-width: 640px) {
+  .agenda-abertura h1 {
+    font-size: 36px;
+  }
+
+  .agenda-filtros label,
+  .agenda-filtros input[type='date'],
+  .agenda-filtros select {
+    width: 100%;
+  }
+
+  .agenda-limpar {
+    margin-left: 0;
+  }
+}

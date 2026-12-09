@@ -1,0 +1,216 @@
+/* Telas de operação: análise do admin e portaria */
+.operacao {
+  flex: 1;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.operacao-estreita {
+  max-width: 640px;
+}
+
+.operacao-cabecalho .rotulo {
+  color: var(--ouro);
+}
+
+.operacao-cabecalho h1 {
+  margin-top: 8px;
+  font-size: 44px;
+  font-weight: 600;
+}
+
+.operacao-sub {
+  margin-top: 8px;
+  color: var(--texto-apagado);
+}
+
+.operacao-vazio {
+  color: var(--texto-apagado);
+}
+
+/* ---------- Análise ---------- */
+.analise-lista {
+  display: grid;
+  gap: 24px;
+}
+
+.analise-card {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 28px;
+}
+
+.analise-score {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 8px;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.analise-score strong {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.analise-score small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.risco-alto { color: var(--carimbo); }
+.risco-medio { color: #b07a12; }
+.risco-baixo { color: #4f7a3d; }
+
+.analise-info h2 {
+  margin: 4px 0 10px;
+  font-size: 26px;
+}
+
+.analise-info dl {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.analise-info dl div {
+  display: flex;
+  gap: 8px;
+}
+
+.analise-info dt {
+  min-width: 70px;
+  opacity: 0.7;
+}
+
+.analise-acoes {
+  display: grid;
+  gap: 10px;
+}
+
+.analise-acoes .botao-recusar {
+  background: var(--carimbo);
+  color: var(--creme);
+}
+
+.analise-acoes .botao-recusar:hover:not(:disabled) {
+  background: #cf4337;
+}
+
+/* ---------- Portaria ---------- */
+.checkin-form {
+  display: grid;
+  gap: 10px;
+}
+
+.checkin-form input {
+  padding: 14px 16px;
+  border: 1px solid rgba(239, 230, 210, 0.3);
+  border-radius: 6px;
+  background: var(--fundo-claro);
+  color: var(--creme);
+  font-size: 16px;
+}
+
+.checkin-resultado {
+  display: grid;
+  gap: 6px;
+  padding: 22px 24px;
+  border-radius: 8px;
+}
+
+.checkin-resultado strong {
+  font-size: 30px;
+}
+
+.checkin-ok {
+  background: rgba(111, 154, 91, 0.18);
+  border-left: 6px solid #6f9a5b;
+  color: #d5ebc8;
+}
+
+.checkin-erro {
+  background: rgba(184, 53, 43, 0.16);
+  border-left: 6px solid var(--carimbo);
+  color: #f3c2b9;
+}
+
+.checkin-documento {
+  font-weight: 600;
+  color: var(--ouro);
+}
+
+@media (max-width: 720px) {
+  .analise-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checkin-camera {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.checkin-valido {
+  background: rgba(200, 160, 80, 0.14);
+  border-left: 6px solid var(--ouro);
+  color: var(--creme);
+}
+
+.checkin-motivo {
+  font-weight: 600;
+}
+
+.checkin-dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 8px 0 4px;
+}
+
+.checkin-dados dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.checkin-dados dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.checkin-acoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.checkin-resultado {
+  margin-top: 20px;
+}
+
+.checkin-acoes .botao-contorno {
+  padding: 12px 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--sans);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkin-acoes .botao-contorno:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}

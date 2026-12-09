@@ -1,184 +1,236 @@
-
-.pedidos-container {
-  min-height: 100vh;
-  padding: 40px 20px;
-  background: #f8f7fc;
-}
-
-.pedidos-header {
+.pedidos {
+  flex: 1;
+  width: 100%;
   max-width: 1000px;
-  margin: 0 auto 35px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
 }
 
-.pedidos-header h1 {
-  color: #242033;
-  font-size: 30px;
+.pedidos-cabecalho {
+  margin-bottom: 36px;
 }
 
-.pedidos-header a {
-  color: #6c3ce9;
-  text-decoration: none;
+.pedidos-cabecalho .rotulo {
+  color: var(--ouro);
+}
+
+.pedidos-cabecalho h1 {
+  margin-top: 8px;
+  font-size: 48px;
   font-weight: 600;
 }
 
 .pedidos-lista {
-  max-width: 1000px;
-  margin: 0 auto;
   display: grid;
-  gap: 20px;
+  gap: 30px;
+  margin-bottom: 40px;
 }
 
-/* Card principal do pedido */
-.pedido-card {
+/* ---------- Bilhete (horizontal, como a referência da galeria) ---------- */
+.bilhete {
+  --canhoto: 150px;
+  --n: 16px;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 25px;
-  padding: 25px;
-  background: white;
-  border: 1px solid #eee9f5;
-  border-radius: 14px;
-  box-shadow: 0 4px 15px rgba(36, 32, 51, 0.05);
+  grid-template-columns: var(--canhoto) 1fr 34%;
+  min-height: 230px;
 }
 
-.pedido-numero {
-  color: #8b849a;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Informações do pedido */
-.pedido-card h2 {
-  margin: 10px 0;
-  color: #242033;
-  font-size: 18px;
-}
-
-.pedido-card h3 {
-  margin: 22px 0 12px;
-  color: #242033;
-  font-size: 16px;
-}
-
-.pedido-card p {
-  margin-top: 8px;
-  color: #686477;
-  font-size: 14px;
-}
-
-/* Cada ingresso dentro do pedido */
-.pedido-card > div:first-child > div {
-  margin-top: 12px;
-  padding: 15px;
-  background: #faf9fd;
-  border: 1px solid #eee9f5;
-  border-radius: 10px;
-}
-
-.pedido-card > div:first-child > div h2 {
-  margin-top: 0;
-  font-size: 17px;
-}
-
-/* Resumo e valor total */
-.pedido-resumo {
+.bilhete-canhoto {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
-  min-width: 150px;
+  border-right: 2px dashed currentColor;
 }
 
-.pedido-resumo strong {
-  color: #6c3ce9;
-  font-size: 22px;
-}
-
-/* Status */
-.pedido-status {
-  padding: 7px 12px;
-  border-radius: 20px;
-  background: #e6f7ed;
-  color: #21834a;
+.bilhete-codigo {
   font-size: 13px;
+  opacity: 0.8;
+}
+
+.bilhete-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 30px;
+}
+
+.bilhete-corpo .rotulo {
+  opacity: 0.8;
+}
+
+.tom-vinho .rotulo,
+.tom-marinho .rotulo {
+  color: var(--ouro);
+  opacity: 1;
+}
+
+.bilhete-data {
+  margin-top: 6px;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+}
+
+.bilhete-corpo h2 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.bilhete-ficha {
+  display: flex;
+  gap: 26px;
+  margin-top: 10px;
+}
+
+.bilhete-ficha dt {
+  font-size: 11px;
   font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
-.pedido-status-pago {
-  background: #e6f7ed;
-  color: #21834a;
+.bilhete-ficha dd {
+  font-size: 15px;
 }
 
-.pedido-status-aguardando-pagamento {
-  background: #fff4d6;
-  color: #a66b00;
+.bilhete-hora {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 40px;
+  line-height: 1;
 }
 
-.pedido-status-cancelado {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.pedido-status-reembolsado {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.pedido-status-em-analise {
-  background: #ffedd5;
-  color: #c2410c;
-}
-
-/* Reembolso */
-.mensagem-reembolso {
-  margin-top: 8px;
-  color: #6c3ce9;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Botão de cancelar */
-.botao-cancelar {
+.bilhete-nota {
   margin-top: 12px;
-  padding: 10px 16px;
-  border: 1px solid #dc2626;
-  border-radius: 8px;
-  background: transparent;
-  color: #dc2626;
+  max-width: 420px;
   font-size: 14px;
-  font-weight: 600;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.bilhete-arte {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50% 0 0 40% / 62% 0 0 50%;
+}
+
+.bilhete-arte svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bilhete-inativo .bilhete-arte {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.bilhete-carimbo {
+  position: absolute;
+  top: 24px;
+  right: 36%;
+  color: var(--ouro);
+  font-size: 15px;
+}
+
+.tom-vinho .bilhete-carimbo {
+  color: #f0c7a8;
+}
+
+@media (max-width: 760px) {
+  .bilhete {
+    --canhoto: 110px;
+    grid-template-columns: var(--canhoto) 1fr;
+  }
+
+  .bilhete-arte {
+    display: none;
+  }
+
+  .bilhete-carimbo {
+    right: 16px;
+  }
+}
+
+/* ---------- Parte 4: pedido com ações (pagar, cancelar, reembolso) ---------- */
+.pedidos-aviso {
+  margin-bottom: 24px;
+}
+
+.pedido-grupo {
+  display: grid;
+  gap: 14px;
+}
+
+.pedido-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--texto-apagado);
+}
+
+.pedido-acoes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pedido-botao {
+  padding: 8px 18px;
+  font-size: 14px;
+}
+
+.pedido-link {
+  border: 0;
+  background: none;
   cursor: pointer;
-  transition: 0.2s;
 }
 
-.botao-cancelar:hover {
-  background: #dc2626;
-  color: #fff;
+.qr-ingresso {
+  display: block;
+  background: #fff;
+  padding: 4px;
+  image-rendering: pixelated;
 }
 
-/* Responsividade */
-@media (max-width: 600px) {
-  .pedidos-container {
-    padding: 25px 15px;
-  }
+/* ---------- Baixar o ingresso em PDF ---------- */
+.bilhete-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
 
-  .pedidos-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+.bilhete-baixar {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: inherit;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  cursor: pointer;
+}
 
-  .pedido-card {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 18px;
-  }
+.bilhete-baixar:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.08);
+}
 
-  .pedido-resumo {
-    align-items: flex-start;
-    border-top: 1px solid #eee9f5;
-    padding-top: 15px;
-  }
+.bilhete-baixar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.bilhete-erro {
+  font-size: 0.8rem;
+  color: var(--carimbo);
 }

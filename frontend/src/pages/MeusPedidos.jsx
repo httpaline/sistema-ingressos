@@ -1,466 +1,244 @@
-
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { devolverEstoquePedido } from '../services/estoque'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
+import QrIngresso from '../components/QrIngresso'
+import CodigoBarras from '../components/CodigoBarras'
+import { diaEMes, formatarHora, formatarPreco, temaDoEvento } from '../utils/formatar'
+import { buscarMeusPedidos, cancelarPedido } from '../services/pedidos'
+import { baixarIngressoPdf } from '../utils/ingressoPdf'
 import './MeusPedidos.css'
+
+const STATUS = {
+  PAGO: { tom: 'tom-creme', texto: 'Ingresso válido', carimbo: null },
+  EM_ANALISE: { tom: 'tom-marinho', texto: 'Estamos conferindo seu pagamento', carimbo: 'Em análise' },
+  AGUARDANDO_PAGAMENTO: { tom: 'tom-creme', texto: 'Aguardando pagamento', carimbo: 'Pendente' },
+  RECUSADO: { tom: 'tom-vinho', texto: 'Pagamento recusado', carimbo: 'Recusado' },
+  CANCELADO: { tom: 'tom-vinho', texto: 'Pedido cancelado', carimbo: 'Cancelado' },
+  REEMBOLSADO: { tom: 'tom-vinho', texto: 'Valor devolvido', carimbo: 'Reembolsado' },
+  EXPIRADO: { tom: 'tom-vinho', texto: 'A reserva expirou', carimbo: 'Expirado' },
+  USADO: { tom: 'tom-creme', texto: 'Ingresso já utilizado', carimbo: 'Utilizado' },
+}
+
+// Um pedido pago vira um bilhete por ingresso (cada um com seu QR code);
+// os demais aparecem como um bilhete só, com o status do pedido.
+function bilhetesDoPedido(pedido) {
+  const base = {
+    pedidoId: pedido.id,
+    status: pedido.status,
+    evento: pedido.evento.nome,
+    dataHora: pedido.evento.dataHora,
+    setor: pedido.setor.nome,
+  }
+
+  if (pedido.status === 'PAGO') {
+    return pedido.ingressos.map((ingresso) => ({
+      ...base,
+      chave: ingresso.codigo,
+      codigo: ingresso.codigo,
+      quantidade: 1,
+      total: ingresso.valorPago,
+      status: ingresso.usado ? 'USADO' : 'PAGO',
+    }))
+  }
+
+  return [{
+    ...base,
+    chave: `pedido-${pedido.id}`,
+    codigo: String(pedido.id),
+    quantidade: pedido.quantidade,
+    total: pedido.valorTotal,
+  }]
+}
+
+function tempoRestante(dataExpiracao, agora) {
+  const segundos = Math.max(0, Math.round((new Date(dataExpiracao) - agora) / 1000))
+  return `${String(Math.floor(segundos / 60)).padStart(2, '0')}:${String(segundos % 60).padStart(2, '0')}`
+}
 
 function MeusPedidos() {
   const navigate = useNavigate()
+  const [pedidos, setPedidos] = useState(null)
+  const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [agora, setAgora] = useState(() => new Date())
 
-  const emailUsuario = (
-    localStorage.getItem('email') || ''
-  ).toLowerCase()
-
-  const [agora, setAgora] = useState(Date.now())
-
-  const [pedidos, setPedidos] = useState(() => {
-    const pedidosSalvos = JSON.parse(
-      localStorage.getItem('pedidos') || '[]'
-    )
-
-    return pedidosSalvos.filter(
-      (pedido) =>
-        pedido.usuarioEmail?.toLowerCase() === emailUsuario
-    )
-  })
-
-  function formatarValor(valor) {
-    return Number(valor || 0).toFixed(2).replace('.', ',')
-  }
-
-  function formatarData(data) {
-    if (!data) return 'Não informada'
-
-    return new Date(data).toLocaleString('pt-BR')
-  }
-
-  function formatarContagemRegressiva(dataExpiracao) {
-    if (!dataExpiracao) return 'Prazo não informado'
-
-    const diferenca =
-      new Date(dataExpiracao).getTime() - agora
-
-    if (Number.isNaN(diferenca)) {
-      return 'Prazo inválido'
-    }
-
-    if (diferenca <= 0) {
-      return '00:00'
-    }
-
-    const segundosTotais = Math.floor(diferenca / 1000)
-    const minutos = Math.floor(segundosTotais / 60)
-    const segundos = segundosTotais % 60
-
-    return `${String(minutos).padStart(2, '0')}:${String(
-      segundos
-    ).padStart(2, '0')}`
-  }
-
-  function processarPedidosExpirados() {
-    try {
-      const pedidosSalvos = JSON.parse(
-        localStorage.getItem('pedidos') || '[]'
-      )
-
-      const eventosAdmin = JSON.parse(
-        localStorage.getItem('eventosAdmin') || '[]'
-      )
-
-      if (
-        !Array.isArray(pedidosSalvos) ||
-        !Array.isArray(eventosAdmin)
-      ) {
-        throw new Error('Dados dos pedidos ou eventos inválidos.')
-      }
-
-      let eventosAtualizados = eventosAdmin
-      let houveExpiracao = false
-
-      const pedidosAtualizados = pedidosSalvos.map((pedido) => {
-        const pertenceAoUsuario =
-          pedido.usuarioEmail?.toLowerCase() === emailUsuario
-
-        if (
-          !pertenceAoUsuario ||
-          pedido.status !== 'AGUARDANDO_PAGAMENTO'
-        ) {
-          return pedido
-        }
-
-        const expiracao = new Date(
-          pedido.dataExpiracao
-        ).getTime()
-
-        if (
-          Number.isNaN(expiracao) ||
-          expiracao > Date.now()
-        ) {
-          return pedido
-        }
-
-        const resultado = devolverEstoquePedido(
-          pedido,
-          eventosAtualizados
-        )
-
-        eventosAtualizados = resultado.eventosAtualizados
-        houveExpiracao = true
-
-        return {
-          ...resultado.pedidoAtualizado,
-          status: 'EXPIRADO',
-        }
+  const carregar = useCallback(() => {
+    return buscarMeusPedidos()
+      .then((lista) => {
+        setPedidos(lista)
+        setErro('')
       })
-
-      if (houveExpiracao) {
-        const estoqueOriginal = localStorage.getItem('eventosAdmin')
-        const pedidosOriginal = localStorage.getItem('pedidos')
-
-        try {
-          localStorage.setItem(
-            'eventosAdmin',
-            JSON.stringify(eventosAtualizados)
-          )
-
-          localStorage.setItem(
-            'pedidos',
-            JSON.stringify(pedidosAtualizados)
-          )
-
-          setPedidos(
-            pedidosAtualizados.filter(
-              (pedido) =>
-                pedido.usuarioEmail?.toLowerCase() === emailUsuario
-            )
-          )
-        } catch (erro) {
-          if (estoqueOriginal !== null) {
-            localStorage.setItem('eventosAdmin', estoqueOriginal)
-          } else {
-            localStorage.removeItem('eventosAdmin')
-          }
-
-          if (pedidosOriginal !== null) {
-            localStorage.setItem('pedidos', pedidosOriginal)
-          } else {
-            localStorage.removeItem('pedidos')
-          }
-
-          throw erro
-        }
-      }
-    } catch (error) {
-      console.error(
-        'Erro ao verificar pedidos expirados:',
-        error
-      )
-    }
-  }
+      .catch((error) => setErro(error.message))
+  }, [])
 
   useEffect(() => {
-    processarPedidosExpirados()
+    carregar()
+  }, [carregar])
 
-    const intervalo = setInterval(() => {
-      setAgora(Date.now())
-      processarPedidosExpirados()
-    }, 1000)
+  // Relógio para o "expira em" dos pedidos aguardando pagamento.
+  useEffect(() => {
+    const timer = setInterval(() => setAgora(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
 
-    return () => clearInterval(intervalo)
-  }, [emailUsuario])
+  async function cancelar(pedido) {
+    const pago = pedido.status === 'PAGO'
+    const texto = pago
+      ? `Cancelar a compra e pedir o reembolso de ${formatarPreco(pedido.valorTotal)}?`
+      : 'Cancelar este pedido? Os lugares voltam para a venda.'
+    if (!window.confirm(texto)) return
 
-  function pagarPedido(pedido) {
-    const expiracao = new Date(
-      pedido.dataExpiracao
-    ).getTime()
-
-    if (
-      pedido.status !== 'AGUARDANDO_PAGAMENTO' ||
-      Number.isNaN(expiracao) ||
-      expiracao <= Date.now()
-    ) {
-      processarPedidosExpirados()
-      return
-    }
-
-    navigate('/pagamento', {
-      state: {
-        pedidoId: pedido.id,
-      },
-    })
-  }
-
-  function cancelarPedido(id) {
-    const pedidosSalvos = JSON.parse(
-      localStorage.getItem('pedidos') || '[]'
-    )
-
-    const pedido = pedidosSalvos.find(
-      (item) =>
-        String(item.id) === String(id) &&
-        item.usuarioEmail?.toLowerCase() === emailUsuario
-    )
-
-    if (!pedido || pedido.status !== 'PAGO') {
-      alert('Este pedido não pode ser cancelado.')
-      return
-    }
-
-    const limiteCancelamento = 48 * 60 * 60 * 1000
-    const agoraAtual = Date.now()
-
-    const itensPedido = pedido.itens || []
-
-    const eventosValidos =
-      itensPedido.length > 0 &&
-      itensPedido.every((item) => {
-        const dataEvento = new Date(
-          item.evento?.dataHora
-        ).getTime()
-
-        return (
-          !Number.isNaN(dataEvento) &&
-          dataEvento - agoraAtual >= limiteCancelamento
-        )
-      })
-
-    if (!eventosValidos) {
-      alert(
-        'Não é possível cancelar este pedido. ' +
-        'O cancelamento com reembolso deve ser feito ' +
-        'com pelo menos 48 horas de antecedência de todos os eventos.'
-      )
-      return
-    }
-
-    const confirmar = window.confirm(
-      'Tem certeza que deseja cancelar este pedido? ' +
-      'O valor será reembolsado e os ingressos voltarão ao estoque.'
-    )
-
-    if (!confirmar) return
-
-    const eventosAdmin = JSON.parse(
-      localStorage.getItem('eventosAdmin') || '[]'
-    )
-
-    const estoqueOriginal = localStorage.getItem('eventosAdmin')
-    const pedidosOriginal = localStorage.getItem('pedidos')
-
+    setAviso('')
+    setErro('')
     try {
-      const resultado = devolverEstoquePedido(
-        pedido,
-        eventosAdmin
+      const atualizado = await cancelarPedido(pedido.id)
+      setAviso(
+        atualizado.status === 'REEMBOLSADO'
+          ? `Reembolso de ${formatarPreco(atualizado.valorReembolsado)} registrado.`
+          : 'Pedido cancelado. Os lugares voltaram para a venda.'
       )
-
-      const pedidoAtualizado = {
-        ...resultado.pedidoAtualizado,
-        status: 'REEMBOLSADO',
-        valorReembolsado: pedido.total,
-        dataReembolso: new Date().toISOString(),
-      }
-
-      const pedidosAtualizados = pedidosSalvos.map((item) =>
-        String(item.id) === String(id) &&
-        item.usuarioEmail?.toLowerCase() === emailUsuario
-          ? pedidoAtualizado
-          : item
-      )
-
-      localStorage.setItem(
-        'eventosAdmin',
-        JSON.stringify(resultado.eventosAtualizados)
-      )
-
-      localStorage.setItem(
-        'pedidos',
-        JSON.stringify(pedidosAtualizados)
-      )
-
-      setPedidos(
-        pedidosAtualizados.filter(
-          (item) =>
-            item.usuarioEmail?.toLowerCase() === emailUsuario
-        )
-      )
-
-      alert('Pedido cancelado e reembolso registrado com sucesso!')
-    } catch (erro) {
-      if (estoqueOriginal !== null) {
-        localStorage.setItem('eventosAdmin', estoqueOriginal)
-      } else {
-        localStorage.removeItem('eventosAdmin')
-      }
-
-      if (pedidosOriginal !== null) {
-        localStorage.setItem('pedidos', pedidosOriginal)
-      } else {
-        localStorage.removeItem('pedidos')
-      }
-
-      alert(erro.message || 'Não foi possível cancelar o pedido.')
+      await carregar()
+    } catch (error) {
+      setErro(error.message)
     }
-  }
-
-  function obterNomeStatus(status) {
-    const nomes = {
-      AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
-      EM_ANALISE: 'Em análise de risco',
-      PAGO: 'Pago',
-      RECUSADO: 'Compra recusada',
-      CANCELADO: 'Cancelado',
-      REEMBOLSADO: 'Reembolsado',
-      EXPIRADO: 'Expirado',
-    }
-
-    return nomes[status] || status
   }
 
   return (
-    <main className="pedidos-container">
-      <header className="pedidos-header">
-        <h1>Meus pedidos</h1>
+    <div className="pagina">
+      <Topo />
 
-        <Link to="/">Voltar aos eventos</Link>
-      </header>
+      <main className="pedidos">
+        <header className="pedidos-cabecalho">
+          <p className="rotulo">Sua gaveta de ingressos</p>
+          <h1 className="serif">Meus ingressos</h1>
+        </header>
 
-      <section className="pedidos-lista">
-        {pedidos.length === 0 ? (
-          <div className="pedido-card">
-            <h2>Você ainda não possui pedidos.</h2>
+        {aviso && <p className="mensagem-sucesso pedidos-aviso" role="status">{aviso}</p>}
+        {erro && <p className="mensagem-erro pedidos-aviso" role="alert">{erro}</p>}
 
-            <p>
-              Quando finalizar uma compra, seu pedido aparecerá aqui.
-            </p>
+        <div className="pedidos-lista">
+          {pedidos === null && !erro && <p className="mono">Abrindo a gaveta…</p>}
+          {pedidos?.length === 0 && (
+            <p className="mono">Você ainda não tem ingressos. Que tal escolher uma noite?</p>
+          )}
 
-            <Link to="/">Ver eventos</Link>
-          </div>
-        ) : (
-          pedidos.map((pedido) => (
-            <article className="pedido-card" key={pedido.id}>
-              <div>
-                <span className="pedido-numero">
-                  Pedido #{pedido.id}
-                </span>
+          {pedidos?.map((pedido) => {
+            const aguardando =
+              pedido.status === 'AGUARDANDO_PAGAMENTO' && new Date(pedido.dataExpiracao) > agora
 
-                <p>
-                  Data do pedido:{' '}
-                  {formatarData(pedido.dataPedido)}
-                </p>
+            return (
+              <section key={pedido.id} className="pedido-grupo">
+                <header className="pedido-barra mono">
+                  <span>Pedido #{pedido.id} · {formatarPreco(pedido.valorTotal)}</span>
 
-                <p>
-                  Forma de pagamento: {pedido.metodoPagamento}
-                </p>
+                  {aguardando && (
+                    <span className="pedido-acoes">
+                      <span>expira em {tempoRestante(pedido.dataExpiracao, agora)}</span>
+                      <button type="button" className="botao pedido-botao" onClick={() => navigate('/compra', { state: { pedido } })}>
+                        Pagar
+                      </button>
+                      <button type="button" className="link-sutil pedido-link" onClick={() => cancelar(pedido)}>
+                        Cancelar
+                      </button>
+                    </span>
+                  )}
 
-                <h3>Ingressos do pedido</h3>
-
-                {(pedido.itens || []).map((item, index) => (
-                  <div key={item.itemId || index}>
-                    <h2>{item.evento?.nome || 'Evento'}</h2>
-
-                    <p>
-                      Data do evento:{' '}
-                      {formatarData(item.evento?.dataHora)}
-                    </p>
-
-                    <p>
-                      Setor: {item.setor?.nome || 'Não informado'}
-                    </p>
-
-                    <p>Quantidade: {item.quantidade}</p>
-
-                    <p>
-                      Subtotal: R$ {formatarValor(item.total)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pedido-resumo">
-                <strong>
-                  Total: R$ {formatarValor(pedido.total)}
-                </strong>
-
-                <span
-                  className={`pedido-status pedido-status-${(
-                    pedido.status || ''
-                  ).toLowerCase().replaceAll('_', '-')}`}
-                >
-                  {obterNomeStatus(pedido.status)}
-                </span>
-
-                {pedido.status === 'AGUARDANDO_PAGAMENTO' && (
-                  <div className="pedido-prazo">
-                    <p>Tempo restante para pagamento:</p>
-
-                    <strong>
-                      {formatarContagemRegressiva(
-                        pedido.dataExpiracao
-                      )}
-                    </strong>
-
-                    <p>
-                      Seu pedido será expirado se o pagamento
-                      não for realizado dentro de 15 minutos.
-                    </p>
-
-                    <button
-                      type="button"
-                      className="botao-cancelar"
-                      onClick={() => pagarPedido(pedido)}
-                      disabled={
-                        !pedido.dataExpiracao ||
-                        new Date(pedido.dataExpiracao).getTime() <= agora
-                      }
-                    >
-                      Pagar agora
+                  {pedido.status === 'PAGO' && (
+                    <button type="button" className="link-sutil pedido-link" onClick={() => cancelar(pedido)}>
+                      Cancelar e pedir reembolso
                     </button>
-                  </div>
-                )}
+                  )}
 
-                {pedido.status === 'EXPIRADO' && (
-                  <p>
-                    O prazo de pagamento terminou. Os ingressos
-                    foram devolvidos ao estoque.
-                  </p>
-                )}
+                  {pedido.status === 'REEMBOLSADO' && (
+                    <span>Reembolso de {formatarPreco(pedido.valorReembolsado)} registrado</span>
+                  )}
+                </header>
 
-                {pedido.status === 'EM_ANALISE' && (
-                  <p>
-                    Seu pagamento foi realizado. A compra está
-                    aguardando análise do administrador.
-                  </p>
-                )}
+                {bilhetesDoPedido(
+                  pedido.status === 'AGUARDANDO_PAGAMENTO' && !aguardando
+                    ? { ...pedido, status: 'EXPIRADO' }
+                    : pedido
+                ).map((bilhete) => (
+                  <IngressoPedido key={bilhete.chave} pedido={bilhete} />
+                ))}
+              </section>
+            )
+          })}
+        </div>
 
-                {pedido.status === 'RECUSADO' && (
-                  <p>
-                    Sua compra foi recusada pelo administrador.
-                  </p>
-                )}
+        <Link to="/" className="link-sutil">← Ver mais eventos</Link>
+      </main>
+    </div>
+  )
+}
 
-                {pedido.status === 'REEMBOLSADO' && (
-                  <p className="mensagem-reembolso">
-                    Reembolso de R${' '}
-                    {formatarValor(pedido.valorReembolsado)}
-                    {' '}registrado.
-                  </p>
-                )}
+function IngressoPedido({ pedido }) {
+  const info = STATUS[pedido.status] || STATUS.CANCELADO
+  const { dia, mes } = diaEMes(pedido.dataHora)
+  const valido = pedido.status === 'PAGO'
+  const [baixando, setBaixando] = useState(false)
+  const [erroPdf, setErroPdf] = useState('')
 
-                {pedido.status === 'PAGO' && (
-                  <button
-                    type="button"
-                    className="botao-cancelar"
-                    onClick={() => cancelarPedido(pedido.id)}
-                  >
-                    Cancelar pedido
-                  </button>
-                )}
-              </div>
-            </article>
-          ))
+  async function baixar() {
+    setBaixando(true)
+    setErroPdf('')
+    try {
+      await baixarIngressoPdf(pedido)
+    } catch {
+      setErroPdf('Não foi possível gerar o PDF. Tente de novo.')
+    } finally {
+      setBaixando(false)
+    }
+  }
+
+  return (
+    <article className={`bilhete recorte ${info.tom} ${valido ? '' : 'bilhete-inativo'}`}>
+      <div className="bilhete-canhoto">
+        {valido ? (
+          <QrIngresso codigo={pedido.codigo} tamanho={96} />
+        ) : (
+          <CodigoBarras codigo={pedido.codigo} largura={28} altura={110} />
         )}
-      </section>
-    </main>
+        <span className="bilhete-codigo mono">
+          {valido ? pedido.codigo.slice(0, 8).toUpperCase() : `#${pedido.pedidoId}`}
+        </span>
+      </div>
+
+      <div className="bilhete-corpo">
+        <span className="rotulo">{info.texto}</span>
+        <p className="bilhete-data serif">{dia} {mes}</p>
+        <h2 className="serif">{pedido.evento}</h2>
+        <dl className="bilhete-ficha mono">
+          <div><dt>Setor</dt><dd>{pedido.setor}</dd></div>
+          <div><dt>Qtd.</dt><dd>{pedido.quantidade}</dd></div>
+          <div><dt>Total</dt><dd>{formatarPreco(pedido.total)}</dd></div>
+        </dl>
+        <p className="bilhete-hora serif">{formatarHora(pedido.dataHora)}</p>
+
+        {pedido.status === 'EM_ANALISE' && (
+          <p className="bilhete-nota">
+            Por segurança, algumas compras passam por uma conferência rápida. Seus lugares
+            estão reservados e você recebe a confirmação aqui.
+          </p>
+        )}
+
+        {valido && (
+          <div className="bilhete-acoes">
+            <button type="button" className="bilhete-baixar" onClick={baixar} disabled={baixando}>
+              {baixando ? 'Gerando PDF…' : '↓ Baixar PDF'}
+            </button>
+            {erroPdf && <span className="bilhete-erro" role="alert">{erroPdf}</span>}
+          </div>
+        )}
+      </div>
+
+      <div className="bilhete-arte">
+        <Gravura tema={temaDoEvento(pedido.evento)} titulo={pedido.evento} />
+      </div>
+
+      {info.carimbo && <span className="carimbo bilhete-carimbo">{info.carimbo}</span>}
+    </article>
   )
 }
 

@@ -11,6 +11,8 @@ public record EventoResumoResponse(
         String nome,
         LocalDateTime dataHora,
         String local,
+        String tema,
+        String imagem,
         ClassificacaoEtaria classificacaoEtaria,
         int idadeMinima,
         StatusEvento status,

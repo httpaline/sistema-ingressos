@@ -1,3 +1,21 @@
+:root {
+  --fundo: #16130f;
+  --fundo-claro: #221e19;
+  --creme: #f1e7d0;
+  --creme-escuro: #e3d5b5;
+  --tinta: #16130f;
+  --vinho: #6d1f2e;
+  --vinho-claro: #8a2c3d;
+  --marinho: #1d2b45;
+  --ouro: #c8a050;
+  --carimbo: #b8352b;
+  --texto-claro: #efe6d2;
+  --texto-apagado: #a89d88;
+
+  --serif: 'Bodoni Moda', Didot, Georgia, serif;
+  --mono: 'Special Elite', 'Courier New', monospace;
+  --sans: 'Libre Franklin', 'Franklin Gothic Medium', Arial, sans-serif;
+}
 
 * {
   margin: 0;
@@ -6,16 +24,186 @@
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f8f7fc;
-  color: #242033;
+  font-family: var(--sans);
+  background: var(--fundo);
+  color: var(--texto-claro);
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
 a {
+  color: inherit;
   cursor: pointer;
+}
+
+/* ---------- Tipografia ---------- */
+.serif {
+  font-family: var(--serif);
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+.rotulo {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Bodoni com tamanho óptico pequeno: traços finos ficam mais grossos e fáceis de ler */
+h1, h2, h3, .serif {
+  font-variation-settings: 'opsz' 14;
+}
+
+/* ---------- Selo: borda de selo postal (picotes nos 4 lados) ---------- */
+.selo {
+  --r: 6px;
+  --passo: 17px;
+  -webkit-mask:
+    radial-gradient(circle var(--r) at 50% 0, #0000 97%, #000) top / var(--passo) 100% repeat-x,
+    radial-gradient(circle var(--r) at 50% 100%, #0000 97%, #000) bottom / var(--passo) 100% repeat-x,
+    radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) left / 100% var(--passo) repeat-y,
+    radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) right / 100% var(--passo) repeat-y;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--r) at 50% 0, #0000 97%, #000) top / var(--passo) 100% repeat-x,
+    radial-gradient(circle var(--r) at 50% 100%, #0000 97%, #000) bottom / var(--passo) 100% repeat-x,
+    radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) left / 100% var(--passo) repeat-y,
+    radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) right / 100% var(--passo) repeat-y;
+  mask-composite: intersect;
+}
+
+/* ---------- Recorte: ingresso com cantos cortados e picote do canhoto ---------- */
+.recorte {
+  --n: 16px;      /* tamanho do recorte */
+  --canhoto: 120px; /* onde fica a linha do canhoto */
+  -webkit-mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at var(--canhoto) 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at var(--canhoto) 100%, #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--n) at 0 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 0 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at 100% 100%, #0000 97%, #000),
+    radial-gradient(circle var(--n) at var(--canhoto) 0, #0000 97%, #000),
+    radial-gradient(circle var(--n) at var(--canhoto) 100%, #0000 97%, #000);
+  mask-composite: intersect;
+}
+
+/* Cores dos ingressos (como na referência: vinho, creme, marinho) */
+.tom-vinho {
+  background: var(--vinho);
+  color: var(--creme);
+}
+
+.tom-creme {
+  background: var(--creme);
+  color: var(--tinta);
+}
+
+.tom-marinho {
+  background: var(--marinho);
+  color: var(--creme);
+}
+
+/* ---------- Botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ouro);
+  color: var(--tinta);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.botao:hover:not(:disabled) {
+  background: #d9b468;
+  transform: translateY(-2px);
+}
+
+.botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.link-sutil {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--texto-apagado);
+  text-decoration: none;
+  border-bottom: 1px dashed currentColor;
+}
+
+.link-sutil:hover {
+  color: var(--texto-claro);
+}
+
+/* ---------- Classificação etária (selo pequeno) ---------- */
+.classificacao {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ---------- Carimbo de status ---------- */
+.carimbo {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 3px double currentColor;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  opacity: 0.88;
+}
+
+.mensagem-erro {
+  padding: 12px 14px;
+  border-left: 3px solid var(--carimbo);
+  background: rgba(184, 53, 43, 0.12);
+  color: #f0b8ad;
+  font-size: 14px;
+}
+
+.mensagem-sucesso {
+  padding: 12px 14px;
+  border-left: 3px solid #6f9a5b;
+  background: rgba(111, 154, 91, 0.14);
+  color: #c8e0b9;
+  font-size: 14px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ouro);
+  outline-offset: 3px;
 }

@@ -32,7 +32,8 @@ public class AssistenteTools {
                                LocalDateTime dataCriacao, List<String> eventos) {
     }
 
-    public record IngressoResumo(String codigo, String evento, LocalDateTime dataHora,
+    // Sem o código do ingresso: ele é a "chave" da entrada e só aparece no QR code do site
+    public record IngressoResumo(String evento, LocalDateTime dataHora,
                                  String local, String setor, boolean usado) {
     }
 
@@ -61,7 +62,7 @@ public class AssistenteTools {
                 .toList();
     }
 
-    @Tool(description = "Lista os ingressos pagos da cliente logada, com evento, setor e código")
+    @Tool(description = "Lista os ingressos pagos da cliente logada, com evento, data, local, setor e se já foi usado")
     public Object meusIngressos(ToolContext contexto) {
         String email = email(contexto);
         if (email == null) {
@@ -88,7 +89,7 @@ public class AssistenteTools {
     private IngressoResumo resumo(Ingresso ingresso) {
         var setor = ingresso.getSetor();
         var evento = setor.getEvento();
-        return new IngressoResumo(ingresso.getCodigo().toString(), evento.getNome(), evento.getDataHora(),
+        return new IngressoResumo(evento.getNome(), evento.getDataHora(),
                 evento.getLocal(), setor.getNome(), ingresso.getDataUso() != null);
     }
 }

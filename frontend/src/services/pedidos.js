@@ -1,0 +1,80 @@
+import { buscarImagem, requisicao } from './api'
+
+// ---------- Cliente ----------
+
+// POST /pedidos: a API confere as regras (2h antes, idade, até 4 por
+// pessoa, setor esgotado), reserva os lugares por 15 minutos e gera os ingressos.
+async function criarPedido(setorId, quantidade) {
+  return await requisicao('/pedidos', {
+    method: 'POST',
+    body: JSON.stringify({ setorId, quantidade }),
+  })
+}
+
+// GET /me/pedidos: do mais recente para o mais antigo.
+async function buscarMeusPedidos() {
+  return await requisicao('/me/pedidos')
+}
+
+// Pagamento simulado. Baixo risco: PAGO. Alto risco: EM_ANALISE (antifraude).
+async function pagarPedido(pedidoId) {
+  return await requisicao(`/pedidos/${pedidoId}/pagar`, { method: 'POST' })
+}
+
+// Aguardando pagamento: CANCELADO. Pago com mais de 48h: REEMBOLSADO.
+async function cancelarPedido(pedidoId) {
+  return await requisicao(`/pedidos/${pedidoId}/cancelar`, { method: 'POST' })
+}
+
+async function buscarQrCode(codigo) {
+  return await buscarImagem(`/ingressos/${codigo}/qrcode`)
+}
+
+// ---------- Admin ----------
+
+async function buscarPedidosEmAnalise() {
+  return await requisicao('/admin/pedidos?status=EM_ANALISE')
+}
+
+async function aprovarPedido(pedidoId) {
+  return await requisicao(`/admin/pedidos/${pedidoId}/aprovar`, { method: 'POST' })
+}
+
+async function recusarPedido(pedidoId) {
+  return await requisicao(`/admin/pedidos/${pedidoId}/recusar`, { method: 'POST' })
+}
+
+// ---------- Portaria ----------
+
+// Portaria, passo 1: vê se o ingresso pode entrar, sem marcar
+async function consultarIngresso(codigo) {
+  return await requisicao(`/checkin/${encodeURIComponent(codigo.trim())}`)
+}
+
+// Portaria, passo 2: marca a entrada
+async function fazerCheckin(codigo) {
+  return await requisicao(`/checkin/${encodeURIComponent(codigo.trim())}`, { method: 'POST' })
+}
+
+// ---------- Assistente ----------
+
+async function perguntarAssistente(mensagem) {
+  return await requisicao('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ mensagem }),
+  })
+}
+
+export {
+  criarPedido,
+  buscarMeusPedidos,
+  pagarPedido,
+  cancelarPedido,
+  buscarQrCode,
+  buscarPedidosEmAnalise,
+  aprovarPedido,
+  recusarPedido,
+  consultarIngresso,
+  fazerCheckin,
+  perguntarAssistente,
+}

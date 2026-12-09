@@ -39,3 +39,24 @@ build/
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+*.pyc
+.pytest_cache/
+
+# Node fora do frontend (npm install rodado na pasta errada)
+/node_modules/
+/package-lock.json
+backend/node_modules/
+backend/package-lock.json
+
+# Logs
+*.log
+logs/
+
+# Banco H2 salvo em arquivo
+*.mv.db
+*.trace.db
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,180 @@
+.chat {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+
+.chat-botao {
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--ouro);
+  border-radius: 50%;
+  background: var(--vinho);
+  color: var(--creme);
+  font-family: var(--serif);
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.chat-botao:hover {
+  background: var(--vinho-claro);
+}
+
+.chat-janela {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  width: min(360px, calc(100vw - 48px));
+  height: min(480px, calc(100vh - 140px));
+  border: 1px solid rgba(200, 160, 80, 0.5);
+  border-radius: 10px;
+  background: var(--creme);
+  color: var(--tinta);
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.chat-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--vinho);
+  color: var(--creme);
+}
+
+.chat-topo div {
+  display: grid;
+}
+
+.chat-topo strong {
+  font-size: 20px;
+}
+
+.chat-topo span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.chat-topo button {
+  border: 0;
+  background: none;
+  color: var(--creme);
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.chat-mensagens {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.chat-balao {
+  max-width: 85%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.chat-assistente {
+  justify-self: start;
+  background: var(--creme-escuro);
+}
+
+.chat-cliente {
+  justify-self: end;
+  background: var(--marinho);
+  color: var(--creme);
+}
+
+.chat-erro {
+  justify-self: start;
+  background: #f6d5cf;
+  color: #8e2a20;
+}
+
+.chat-pensando {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px dashed rgba(22, 19, 15, 0.25);
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(22, 19, 15, 0.3);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.chat-form input::placeholder {
+  color: rgba(22, 19, 15, 0.45);
+}
+
+.chat-form button {
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--vinho);
+  color: var(--creme);
+  cursor: pointer;
+}
+
+.chat-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Perguntas comuns: fichas que rolam de lado, acima do campo */
+.chat-sugestoes {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-top: 1px dashed rgba(22, 19, 15, 0.25);
+}
+
+.chat-sugestoes button {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid rgba(109, 31, 46, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vinho);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chat-sugestoes button:hover:not(:disabled) {
+  background: var(--vinho);
+  color: var(--creme);
+}
+
+.chat-sugestoes button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-sugestoes + .chat-form {
+  border-top: 0;
+}

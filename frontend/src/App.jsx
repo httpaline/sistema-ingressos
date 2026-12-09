@@ -1,123 +1,47 @@
-
 import { Routes, Route, Navigate } from 'react-router-dom'
-
 import Eventos from './pages/Eventos'
 import EventoDetalhes from './pages/EventoDetalhes'
-import Compra from './pages/Compra'
-import Pagamento from './pages/Pagamento'
-import MeusPedidos from './pages/MeusPedidos'
-import Login from './pages/Login'
-import Cadastro from './pages/Cadastro'
-import MeusIngressos from './pages/MeusIngressos'
-import Admin from './pages/Admin'
-import Portaria from './pages/Portaria'
-import AdminEventos from './pages/AdminEventos'
-import AdminSetores from './pages/AdminSetores'
-import AdminPedidos from './pages/AdminPedidos'
-import AdminPedidosAnalise from './pages/AdminPedidosAnalise'
-
-import AssistenteVirtual from './components/AssistenteVirtual'
-
+import Agenda from './pages/Agenda.jsx'
+import Carrinho from './pages/Carrinho.jsx'
+import Compra from './pages/Compra.jsx'
+import MeusPedidos from './pages/MeusPedidos.jsx'
+import Login from './pages/Login.jsx'
+import Cadastro from './pages/Cadastro.jsx'
+import Analise from './pages/Analise.jsx'
+import Programacao from './pages/Programacao.jsx'
+import Checkin from './pages/Checkin.jsx'
+import ChatCelebra from './components/ChatCelebra.jsx'
 import './App.css'
 
-function App() {
+// Só deixa entrar quem está logada com um dos perfis da rota.
+function Protegida({ perfis, children }) {
   const token = localStorage.getItem('token')
   const perfil = localStorage.getItem('perfil')
 
+  if (!token) return <Navigate to="/login" replace />
+  if (!perfis.includes(perfil)) return <Navigate to="/" replace />
+  return children
+}
+
+function App() {
   return (
     <>
       <Routes>
-        {/* Páginas públicas */}
         <Route path="/" element={<Eventos />} />
+        <Route path="/agenda" element={<Agenda />} />
+        <Route path="/carrinho" element={<Carrinho />} />
         <Route path="/eventos/:id" element={<EventoDetalhes />} />
-        <Route path="/compra" element={<Compra />} />
-        <Route path="/pagamento" element={<Pagamento />} />
-
-        {/* Rotas do cliente */}
-        <Route
-          path="/meus-pedidos"
-          element={
-            token && perfil === 'CLIENTE'
-              ? <MeusPedidos />
-              : <Navigate to="/login" replace />
-          }
-        />
-
-        <Route
-          path="/meus-ingressos"
-          element={
-            token && perfil === 'CLIENTE'
-              ? <MeusIngressos />
-              : <Navigate to="/login" replace />
-          }
-        />
-
-        {/* Rotas administrativas */}
-        <Route
-          path="/admin"
-          element={
-            token && perfil === 'ADMIN'
-              ? <Admin />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        <Route
-          path="/admin/eventos"
-          element={
-            token && perfil === 'ADMIN'
-              ? <AdminEventos />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        <Route
-          path="/admin/eventos/:id/setores"
-          element={
-            token && perfil === 'ADMIN'
-              ? <AdminSetores />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        <Route
-          path="/admin/pedidos"
-          element={
-            token && perfil === 'ADMIN'
-              ? <AdminPedidos />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        <Route
-          path="/admin/pedidos/analise"
-          element={
-            token && perfil === 'ADMIN'
-              ? <AdminPedidosAnalise />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        {/* Portaria */}
-        <Route
-          path="/portaria"
-          element={
-            token && (perfil === 'PORTARIA' || perfil === 'ADMIN')
-              ? <Portaria />
-              : <Navigate to="/" replace />
-          }
-        />
-
-        {/* Autenticação */}
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />
-
-        {/* Rota não encontrada */}
+        <Route path="/compra" element={<Protegida perfis={['CLIENTE']}><Compra /></Protegida>} />
+        <Route path="/meus-pedidos" element={<Protegida perfis={['CLIENTE']}><MeusPedidos /></Protegida>} />
+        <Route path="/admin/eventos" element={<Protegida perfis={['ADMIN']}><Programacao /></Protegida>} />
+        <Route path="/admin/analise" element={<Protegida perfis={['ADMIN']}><Analise /></Protegida>} />
+        <Route path="/portaria" element={<Protegida perfis={['PORTARIA', 'ADMIN']}><Checkin /></Protegida>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {/* Assistente virtual exclusivo para clientes */}
-      {token && perfil === 'CLIENTE' && <AssistenteVirtual />}
+      <ChatCelebra />
     </>
   )
 }

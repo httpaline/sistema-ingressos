@@ -1,74 +1,63 @@
+// Carrinho guardado no navegador (localStorage).
+// Cada item é um setor de um evento; na hora de pagar, vira um pedido na API.
 
-const CHAVE_CARRINHO = 'carrinho'
+const CHAVE = 'carrinho'
+export const LIMITE_POR_EVENTO = 4
 
-// Remove a imagem do evento para evitar duplicação no armazenamento.
-function removerImagemEvento(item) {
-  if (!item.evento) {
-    return item
-  }
-
-  const eventoSemImagem = { ...item.evento }
-
-  delete eventoSemImagem.imagem
-
-  return {
-    ...item,
-    evento: eventoSemImagem,
-  }
+// Avisa o topo (mesma aba) que o carrinho mudou
+function salvar(itens) {
+  localStorage.setItem(CHAVE, JSON.stringify(itens))
+  window.dispatchEvent(new Event('carrinho'))
+  return itens
 }
 
-// Busca os itens do carrinho.
 export function buscarCarrinho() {
-  const carrinho = JSON.parse(
-    localStorage.getItem(CHAVE_CARRINHO) || '[]'
-  )
-
-  const carrinhoAtualizado = carrinho.map(removerImagemEvento)
-
-  localStorage.setItem(
-    CHAVE_CARRINHO,
-    JSON.stringify(carrinhoAtualizado)
-  )
-
-  return carrinhoAtualizado
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE) || '[]')
+  } catch {
+    return []
+  }
 }
 
-// Adiciona um ingresso ao carrinho.
-export function adicionarAoCarrinho(novoItem) {
-  const carrinho = buscarCarrinho()
+export function quantidadeNoCarrinho(itens = buscarCarrinho()) {
+  return itens.reduce((soma, item) => soma + item.quantidade, 0)
+}
 
-  const itemSemImagem = removerImagemEvento(novoItem)
+// Quantos ingressos deste evento já estão no carrinho (todos os setores)
+export function quantidadeDoEvento(eventoId, itens = buscarCarrinho()) {
+  return itens
+    .filter((item) => item.evento.id === eventoId)
+    .reduce((soma, item) => soma + item.quantidade, 0)
+}
 
-  carrinho.push({
-    ...itemSemImagem,
-    itemId: crypto.randomUUID(),
+// Junta com o item do mesmo setor, se já existir
+export function adicionarAoCarrinho(evento, setor, quantidade) {
+  const itens = buscarCarrinho()
+  const existente = itens.find((item) => item.setor.id === setor.id)
+
+  if (existente) {
+    existente.quantidade += quantidade
+    return salvar(itens)
+  }
+
+  itens.push({
+    evento: {
+      id: evento.id,
+      nome: evento.nome,
+      dataHora: evento.dataHora,
+      local: evento.local,
+      tema: evento.tema || null,
+    },
+    setor: { id: setor.id, nome: setor.nome, preco: Number(setor.preco) },
+    quantidade,
   })
-
-  localStorage.setItem(
-    CHAVE_CARRINHO,
-    JSON.stringify(carrinho)
-  )
-
-  return carrinho
+  return salvar(itens)
 }
 
-// Remove um ingresso específico.
-export function removerDoCarrinho(itemId) {
-  const carrinho = buscarCarrinho()
-
-  const novoCarrinho = carrinho.filter(
-    (item) => item.itemId !== itemId
-  )
-
-  localStorage.setItem(
-    CHAVE_CARRINHO,
-    JSON.stringify(novoCarrinho)
-  )
-
-  return novoCarrinho
+export function removerDoCarrinho(setorId) {
+  return salvar(buscarCarrinho().filter((item) => item.setor.id !== setorId))
 }
 
-// Limpa todos os itens do carrinho.
 export function limparCarrinho() {
-  localStorage.removeItem(CHAVE_CARRINHO)
+  return salvar([])
 }

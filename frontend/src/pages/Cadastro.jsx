@@ -1,220 +1,115 @@
-
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
+import CampoSenha from '../components/CampoSenha'
 import { fazerCadastro } from '../services/auth'
-import './Cadastro.css'
+import './Login.css'
+
+// Mostra o CPF como 000.000.000-00 enquanto a pessoa digita; a API recebe só os números
+function formatarCpf(numeros) {
+  return numeros
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+}
 
 function Cadastro() {
-  const navigate = useNavigate()
+  const location = useLocation()
 
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [cpf, setCpf] = useState('')
   const [dataNascimento, setDataNascimento] = useState('')
   const [senha, setSenha] = useState('')
-  const [confirmarSenha, setConfirmarSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [sucesso, setSucesso] = useState('')
   const [carregando, setCarregando] = useState(false)
 
-  function formatarCPF(valor) {
-    return valor
-      .replace(/\D/g, '')
-      .slice(0, 11)
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
-  }
-
-  function validarCPF(valor) {
-    const numero = valor.replace(/\D/g, '')
-
-    if (numero.length !== 11 || /^(\d)\1{10}$/.test(numero)) {
-      return false
-    }
-
-    let soma = 0
-
-    for (let i = 0; i < 9; i++) {
-      soma += Number(numero[i]) * (10 - i)
-    }
-
-    let digito = (soma * 10) % 11
-    if (digito === 10) digito = 0
-
-    if (digito !== Number(numero[9])) return false
-
-    soma = 0
-
-    for (let i = 0; i < 10; i++) {
-      soma += Number(numero[i]) * (11 - i)
-    }
-
-    digito = (soma * 10) % 11
-    if (digito === 10) digito = 0
-
-    return digito === Number(numero[10])
-  }
-
-  async function handleCadastro(event) {
+  async function cadastrar(event) {
     event.preventDefault()
     setErro('')
-
-    if (!validarCPF(cpf)) {
-      setErro('Informe um CPF válido.')
-      return
-    }
-
-    if (senha.length < 8) {
-      setErro('A senha precisa ter pelo menos 8 caracteres.')
-      return
-    }
-
-    if (senha !== confirmarSenha) {
-      setErro('As senhas não coincidem.')
-      return
-    }
-
-    if (!dataNascimento || new Date(dataNascimento) >= new Date()) {
-      setErro('Informe uma data de nascimento válida.')
-      return
-    }
-
+    setSucesso('')
     setCarregando(true)
 
     try {
-      const usuarios = JSON.parse(
-        localStorage.getItem('usuarios') || '[]'
-      )
-
-      const cpfLimpo = cpf.replace(/\D/g, '')
-      const emailNormalizado = email.trim().toLowerCase()
-
-      const usuarioExistente = usuarios.some(
-        (usuario) =>
-          usuario.email?.trim().toLowerCase() === emailNormalizado ||
-          usuario.cpf?.replace(/\D/g, '') === cpfLimpo
-      )
-
-      if (usuarioExistente) {
-        setErro('Este e-mail ou CPF já está cadastrado.')
-        return
-      }
-
-      try {
-        await fazerCadastro(
-          nome.trim(),
-          emailNormalizado,
-          senha,
-          cpfLimpo,
-          dataNascimento
-        )
-      } catch (error) {
-        if (!(error instanceof TypeError)) {
-          throw error
-        }
-
-        // Cadastro temporário para demonstração sem backend.
-        usuarios.push({
-          nome: nome.trim(),
-          email: emailNormalizado,
-          senha,
-          cpf: cpfLimpo,
-          dataNascimento,
-          perfil: 'CLIENTE',
-        })
-
-        localStorage.setItem('usuarios', JSON.stringify(usuarios))
-      }
-
-      alert('Cadastro realizado com sucesso!')
-      navigate('/login')
+      await fazerCadastro(nome, email, senha, cpf, dataNascimento)
+      setSucesso('Conta criada! Agora é só entrar.')
     } catch (error) {
-      setErro(error.message || 'Não foi possível realizar o cadastro.')
+      setErro(error.message)
     } finally {
       setCarregando(false)
     }
   }
 
   return (
-    <main className="cadastro-container">
-      <section className="cadastro-card">
-        <h1>Crie sua conta</h1>
-        <p>Preencha seus dados para começar a comprar ingressos.</p>
+    <div className="pagina">
+      <Topo />
 
-        <form onSubmit={handleCadastro}>
-          <label htmlFor="nome">Nome completo</label>
-          <input
-            type="text"
-            id="nome"
-            placeholder="Digite seu nome completo"
-            value={nome}
-            onChange={(event) => setNome(event.target.value)}
-            required
-          />
+      <main className="acesso">
+        <section className="acesso-cartao selo">
+          <div className="acesso-faixa">
+            <Gravura tema="festa" titulo="Festa com bandeirinhas" />
+          </div>
 
-          <label htmlFor="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="Digite seu e-mail"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+          <p className="rotulo">Primeira vez</p>
+          <h1 className="serif">Crie sua conta</h1>
 
-          <label htmlFor="cpf">CPF</label>
-          <input
-            type="text"
-            id="cpf"
-            placeholder="000.000.000-00"
-            value={cpf}
-            onChange={(event) => setCpf(formatarCPF(event.target.value))}
-            maxLength={14}
-            required
-          />
+          <form onSubmit={cadastrar} className="acesso-form">
+            <label htmlFor="nome">Nome completo</label>
+            <input type="text" id="nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
 
-          <label htmlFor="dataNascimento">Data de nascimento</label>
-          <input
-            type="date"
-            id="dataNascimento"
-            value={dataNascimento}
-            onChange={(event) => setDataNascimento(event.target.value)}
-            required
-          />
+            <label htmlFor="email">E-mail</label>
+            <input type="email" id="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-          <label htmlFor="senha">Senha</label>
-          <input
-            type="password"
-            id="senha"
-            placeholder="Mínimo de 8 caracteres"
-            value={senha}
-            onChange={(event) => setSenha(event.target.value)}
-            minLength={8}
-            required
-          />
+            <div className="acesso-duplo">
+              <div>
+                <label htmlFor="cpf">CPF</label>
+                <input
+                  type="text"
+                  id="cpf"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="000.000.000-00"
+                  value={formatarCpf(cpf)}
+                  onChange={(e) => {
+                    const numeros = e.target.value.replace(/\D/g, '').slice(0, 11)
+                    setCpf(numeros)
+                    e.target.setCustomValidity(
+                      numeros.length === 11 ? '' : `O CPF tem 11 números (faltam ${11 - numeros.length})`
+                    )
+                  }}
+                  onInvalid={(e) => {
+                    if (!e.target.validationMessage.startsWith('O CPF')) {
+                      e.target.setCustomValidity('Digite os 11 números do CPF')
+                    }
+                  }}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="dataNascimento">Nascimento</label>
+                <input type="date" id="dataNascimento" value={dataNascimento} onChange={(e) => setDataNascimento(e.target.value)} required />
+              </div>
+            </div>
 
-          <label htmlFor="confirmarSenha">Confirmar senha</label>
-          <input
-            type="password"
-            id="confirmarSenha"
-            placeholder="Digite a senha novamente"
-            value={confirmarSenha}
-            onChange={(event) => setConfirmarSenha(event.target.value)}
-            required
-          />
+            <label htmlFor="senha">Senha</label>
+            <CampoSenha id="senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
 
-          {erro && <p className="mensagem-erro">{erro}</p>}
+            {erro && <p className="mensagem-erro">{erro}</p>}
+            {sucesso && <p className="mensagem-sucesso">{sucesso}</p>}
 
-          <button type="submit" disabled={carregando}>
-            {carregando ? 'Cadastrando...' : 'Criar conta'}
-          </button>
-        </form>
+            <button type="submit" className="botao" disabled={carregando}>
+              {carregando ? 'Criando…' : 'Criar conta'}
+            </button>
+          </form>
 
-        <p className="cadastro-login">
-          Já tem uma conta? <Link to="/login">Entrar</Link>
-        </p>
-      </section>
-    </main>
+          <p className="acesso-troca mono">
+            Já tem conta? <Link to="/login" state={location.state}>Entrar</Link>
+          </p>
+        </section>
+      </main>
+    </div>
   )
 }
 
