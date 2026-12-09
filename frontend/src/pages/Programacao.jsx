@@ -46,7 +46,15 @@ function reduzirFoto(arquivo) {
 }
 const SETOR_VAZIO = { nome: '', capacidade: '', preco: '' }
 
+// Data e hora de agora no formato do campo datetime-local (horário local)
+function agoraLocal() {
+  const d = new Date()
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+
 function Programacao() {
+  const [minimoData] = useState(agoraLocal)
   const [eventos, setEventos] = useState(null)
   const [novoEvento, setNovoEvento] = useState(EVENTO_VAZIO)
   const [aberto, setAberto] = useState(null) // evento com os setores à mostra
@@ -81,9 +89,13 @@ function Programacao() {
 
   async function criarEvento(e) {
     e.preventDefault()
-    setOcupado(true)
     setErro('')
     setAviso('')
+    if (new Date(novoEvento.dataHora) <= new Date()) {
+      setErro('A data do evento precisa ser no futuro.')
+      return
+    }
+    setOcupado(true)
     try {
       const criado = await cadastrarEvento({
         ...novoEvento,
@@ -191,7 +203,7 @@ function Programacao() {
             <textarea id="ev-descricao" rows="3" value={novoEvento.descricao} onChange={mudarEvento('descricao')} />
 
             <label htmlFor="ev-data">Data e hora</label>
-            <input id="ev-data" type="datetime-local" value={novoEvento.dataHora} onChange={mudarEvento('dataHora')} required />
+            <input id="ev-data" type="datetime-local" min={minimoData} value={novoEvento.dataHora} onChange={mudarEvento('dataHora')} required />
 
             <label htmlFor="ev-local">Local</label>
             <input id="ev-local" value={novoEvento.local} onChange={mudarEvento('local')} required />

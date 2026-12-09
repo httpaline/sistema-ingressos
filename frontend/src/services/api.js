@@ -34,6 +34,10 @@ async function requisicao(url, options = {}) {
   }
 
   if (!resposta.ok) {
+    // Erro de validação: o backend manda o motivo de cada campo em `campos`
+    if (dados?.campos?.length) {
+      throw new Error(dados.campos.map((c) => c.mensagem).join(' · '))
+    }
     throw new Error(dados?.mensagem || 'Erro ao realizar requisição')
   }
 
