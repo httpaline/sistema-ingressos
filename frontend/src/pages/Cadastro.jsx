@@ -6,6 +6,14 @@ import CampoSenha from '../components/CampoSenha'
 import { fazerCadastro } from '../services/auth'
 import './Login.css'
 
+// Mostra o CPF como 000.000.000-00 enquanto a pessoa digita; a API recebe só os números
+function formatarCpf(numeros) {
+  return numeros
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+}
+
 function Cadastro() {
   const location = useLocation()
 
@@ -61,11 +69,21 @@ function Cadastro() {
                   type="text"
                   id="cpf"
                   inputMode="numeric"
-                  pattern="[0-9]{11}"
-                  maxLength={11}
-                  placeholder="só números"
-                  value={cpf}
-                  onChange={(e) => setCpf(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                  autoComplete="off"
+                  placeholder="000.000.000-00"
+                  value={formatarCpf(cpf)}
+                  onChange={(e) => {
+                    const numeros = e.target.value.replace(/\D/g, '').slice(0, 11)
+                    setCpf(numeros)
+                    e.target.setCustomValidity(
+                      numeros.length === 11 ? '' : `O CPF tem 11 números (faltam ${11 - numeros.length})`
+                    )
+                  }}
+                  onInvalid={(e) => {
+                    if (!e.target.validationMessage.startsWith('O CPF')) {
+                      e.target.setCustomValidity('Digite os 11 números do CPF')
+                    }
+                  }}
                   required
                 />
               </div>
