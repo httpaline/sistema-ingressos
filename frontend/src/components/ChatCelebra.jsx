@@ -8,6 +8,23 @@ const BOAS_VINDAS = {
   texto: 'Oi! Sou a bilheteria da Celebra. Posso falar dos eventos, dos lugares disponíveis e dos seus ingressos.',
 }
 
+// Perguntas comuns: um clique e a pergunta vai direto para a assistente
+const PERGUNTAS_COMUNS = [
+  'Quais eventos estão à venda?',
+  'Ainda tem lugar no próximo show?',
+  'Quais são os meus ingressos?',
+  'Quantos ingressos posso comprar?',
+  'Até quando posso cancelar?',
+  'Como entro no evento?',
+]
+
+// A assistente responde em Markdown: mostra **negrito** como negrito
+function comNegrito(texto) {
+  return texto.split(/\*\*(.+?)\*\*/g).map((parte, i) =>
+    i % 2 === 1 ? <strong key={i}>{parte}</strong> : parte
+  )
+}
+
 // A conversa fica guardada na aba, para não sumir ao trocar de página.
 // A memória de verdade fica na API (por usuária).
 function lerConversa() {
@@ -37,9 +54,13 @@ function ChatCelebra() {
 
   if (!podeUsar) return null
 
-  async function enviar(event) {
+  function enviarDigitado(event) {
     event.preventDefault()
-    const pergunta = texto.trim()
+    enviar(texto)
+  }
+
+  async function enviar(textoDaPergunta) {
+    const pergunta = textoDaPergunta.trim()
     if (!pergunta || pensando) return
 
     setTexto('')
@@ -49,7 +70,12 @@ function ChatCelebra() {
       const { resposta } = await perguntarAssistente(pergunta)
       setMensagens((atual) => [...atual, { autor: 'assistente', texto: resposta }])
     } catch (error) {
-      setMensagens((atual) => [...atual, { autor: 'erro', texto: error.message }])
+      // "Failed to fetch" = a API não respondeu (desligada ou reiniciando)
+      const semConexao = error instanceof TypeError
+      const aviso = semConexao
+        ? 'Não consegui falar com a bilheteria agora. Confira se o servidor está no ar e tente de novo.'
+        : error.message
+      setMensagens((atual) => [...atual, { autor: 'erro', texto: aviso }])
     } finally {
       setPensando(false)
     }
@@ -69,17 +95,30 @@ function ChatCelebra() {
 
           <div className="chat-mensagens">
             {mensagens.map((m, i) => (
-              <p key={i} className={`chat-balao chat-${m.autor}`}>{m.texto}</p>
+              <p key={i} className={`chat-balao chat-${m.autor}`}>{comNegrito(m.texto)}</p>
             ))}
             {pensando && <p className="chat-balao chat-assistente chat-pensando">Consultando a bilheteria…</p>}
             <span ref={fimRef} />
           </div>
 
-          <form className="chat-form" onSubmit={enviar}>
+          <div className="chat-sugestoes" aria-label="Perguntas comuns">
+            {PERGUNTAS_COMUNS.map((pergunta) => (
+              <button
+                key={pergunta}
+                type="button"
+                onClick={() => enviar(pergunta)}
+                disabled={pensando}
+              >
+                {pergunta}
+              </button>
+            ))}
+          </div>
+
+          <form className="chat-form" onSubmit={enviarDigitado}>
             <input
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder="Pergunte sobre eventos ou ingressos"
+              placeholder="Escreva sua dúvida…"
               maxLength={1000}
               aria-label="Mensagem"
             />

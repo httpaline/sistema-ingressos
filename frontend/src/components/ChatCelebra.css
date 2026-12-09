@@ -27,7 +27,7 @@
 
 .chat-janela {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   width: min(360px, calc(100vw - 48px));
   height: min(480px, calc(100vh - 140px));
   border: 1px solid rgba(200, 160, 80, 0.5);
@@ -121,6 +121,11 @@
   border: 1px solid rgba(22, 19, 15, 0.3);
   border-radius: 6px;
   background: #fff;
+  font-size: 13px;
+}
+
+.chat-form input::placeholder {
+  color: rgba(22, 19, 15, 0.45);
 }
 
 .chat-form button {
@@ -135,4 +140,41 @@
 .chat-form button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* Perguntas comuns: fichas que rolam de lado, acima do campo */
+.chat-sugestoes {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-top: 1px dashed rgba(22, 19, 15, 0.25);
+}
+
+.chat-sugestoes button {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid rgba(109, 31, 46, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vinho);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chat-sugestoes button:hover:not(:disabled) {
+  background: var(--vinho);
+  color: var(--creme);
+}
+
+.chat-sugestoes button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-sugestoes + .chat-form {
+  border-top: 0;
 }
