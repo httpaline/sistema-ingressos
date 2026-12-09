@@ -1,0 +1,175 @@
+package com.ingressos.sistemaingressos.fluxo;
+
+import com.ingressos.sistemaingressos.model.Pedido;
+import com.ingressos.sistemaingressos.model.Setor;
+import com.ingressos.sistemaingressos.model.enums.ClassificacaoEtaria;
+import com.ingressos.sistemaingressos.model.enums.StatusPedido;
+import com.ingressos.sistemaingressos.repository.PedidoRepository;
+import com.ingressos.sistemaingressos.service.PedidoService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Ciclo do pedido (Parte 4): pagar, analisar, cancelar, reembolsar, expirar e check-in.
+class CicloPedidoTest extends TesteDeFluxo {
+
+    @Autowired private PedidoRepository pedidoRepository;
+    @Autowired private PedidoService pedidoService;
+
+    @Test
+    void pagamentoDeBaixoRiscoFicaPago() throws Exception {
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 1);
+
+        pagar(cliente, pedido)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAGO"));
+
+        meusPedidos(cliente).andExpect(jsonPath("$[0].id").value(pedido));
+    }
+
+    @Test
+    void pagarDuasVezesEhTransicaoInvalida() throws Exception {
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 1);
+        pagar(cliente, pedido);
+
+        pagar(cliente, pedido)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value("Transição inválida"));
+    }
+
+    @Test
+    void compraSuspeitaFicaEmAnaliseEOAdminAprova() throws Exception {
+        // Conta criada agora (+30) e 4 ingressos (+20) = 50: alto risco.
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 4);
+
+        pagar(cliente, pedido).andExpect(jsonPath("$.status").value("EM_ANALISE"));
+
+        String admin = admin();
+        chamar(get("/admin/pedidos?status=EM_ANALISE"), admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + pedido + ")].origemRisco").value("REGRAS"));
+
+        chamar(post("/admin/pedidos/" + pedido + "/aprovar"), admin)
+                .andExpect(jsonPath("$.status").value("PAGO"));
+        chamar(post("/admin/pedidos/" + pedido + "/aprovar"), admin)
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void adminRecusaEOsLugaresVoltam() throws Exception {
+        Setor setor = novoSetor(10);
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, setor, 4);
+        pagar(cliente, pedido);
+
+        chamar(post("/admin/pedidos/" + pedido + "/recusar"), admin())
+                .andExpect(jsonPath("$.status").value("RECUSADO"));
+
+        assertThat(disponivel(setor)).isEqualTo(10);
+    }
+
+    @Test
+    void cancelarAntesDePagarDevolveOsLugares() throws Exception {
+        Setor setor = novoSetor(10);
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, setor, 2);
+
+        cancelar(cliente, pedido).andExpect(jsonPath("$.status").value("CANCELADO"));
+        assertThat(disponivel(setor)).isEqualTo(10);
+    }
+
+    @Test
+    void cancelarCompraPagaComMaisDe48hGeraReembolso() throws Exception {
+        Setor setor = novoSetor(10);
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, setor, 2);
+        pagar(cliente, pedido);
+
+        cancelar(cliente, pedido)
+                .andExpect(jsonPath("$.status").value("REEMBOLSADO"))
+                .andExpect(jsonPath("$.valorReembolsado").value(200.0));
+        assertThat(disponivel(setor)).isEqualTo(10);
+    }
+
+    @Test
+    void cancelarCompraPagaComMenosDe48hEhRecusado() throws Exception {
+        Setor setor = novoSetor(LocalDateTime.now().plusHours(24), ClassificacaoEtaria.LIVRE, 10);
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, setor, 1);
+        pagar(cliente, pedido);
+
+        cancelar(cliente, pedido)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value("Cancelamento permitido só até 48h antes do evento"));
+    }
+
+    @Test
+    void pedidoNaoPagoExpiraEOsLugaresVoltam() throws Exception {
+        Setor setor = novoSetor(10);
+        long pedidoId = comprarOk(novaCliente(), setor, 3);
+
+        // Simula os 15 minutos passando.
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+        pedido.setDataExpiracao(LocalDateTime.now().minusMinutes(1));
+        pedidoRepository.save(pedido);
+
+        pedidoService.expirarVencidos();
+
+        assertThat(pedidoRepository.findById(pedidoId).orElseThrow().getStatus()).isEqualTo(StatusPedido.EXPIRADO);
+        assertThat(disponivel(setor)).isEqualTo(10);
+    }
+
+    @Test
+    void pedidoExpiradoNaoPodeSerPago() throws Exception {
+        String cliente = novaCliente();
+        long pedidoId = comprarOk(cliente, novoSetor(10), 1);
+        Pedido pedido = pedidoRepository.findById(pedidoId).orElseThrow();
+        pedido.setDataExpiracao(LocalDateTime.now().minusMinutes(1));
+        pedidoRepository.save(pedido);
+
+        pagar(cliente, pedidoId)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value("Pedido expirado não pode ser pago"));
+    }
+
+    @Test
+    void checkinRepetidoEhRecusado() throws Exception {
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 1);
+        String codigo = corpo(pagar(cliente, pedido)).get("ingressos").get(0).get("codigo").asText();
+        String portaria = portaria();
+
+        chamar(post("/checkin/" + codigo), portaria)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensagem").value("Entrada liberada"));
+        chamar(post("/checkin/" + codigo), portaria)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.startsWith("Ingresso já utilizado em")));
+    }
+
+    @Test
+    void checkinDeIngressoNaoPagoEhRecusado() throws Exception {
+        String codigo = corpo(comprar(novaCliente(), novoSetor(10), 1)).get("ingressos").get(0).get("codigo").asText();
+
+        chamar(post("/checkin/" + codigo), portaria())
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value("Ingresso de pedido não pago"));
+    }
+
+    @Test
+    void checkinDeCodigoInexistenteDa404() throws Exception {
+        chamar(post("/checkin/nao-existe"), portaria())
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Ingresso não encontrado"));
+    }
+}

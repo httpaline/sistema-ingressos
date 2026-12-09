@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useLocation, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import ElasBankLogo from '../components/ElasBankLogo'
 import { formatarPreco } from '../utils/formatar'
-import { atualizarStatus } from '../services/pedidos'
+import { cancelarPedido, pagarPedido } from '../services/pedidos'
 import './Compra.css'
 
 // RN12: o pedido expira em 15 minutos se não for pago.
@@ -13,12 +13,14 @@ function segundosAte(data) {
 
 function Compra() {
   const location = useLocation()
+  const navigate = useNavigate()
   const compra = location.state?.pedido
 
   const [forma, setForma] = useState('PIX')
   const [etapa, setEtapa] = useState(() =>
     compra && segundosAte(compra.dataExpiracao) === 0 ? 'expirado' : 'pagamento'
-  ) // pagamento | processando | aprovado | expirado
+  ) // pagamento | processando | aprovado | analise | expirado
+  const [erro, setErro] = useState('')
   const [segundos, setSegundos] = useState(() => (compra ? segundosAte(compra.dataExpiracao) : 0))
 
   useEffect(() => {
@@ -42,15 +44,27 @@ function Compra() {
     )
   }
 
-  function pagar() {
-    // O pedido já existe na API (POST /pedidos). O pagamento ainda é simulado:
-    // depois entra POST /pedidos/{id}/pagar (Parte 4), e se o antifraude
-    // marcar alto risco a resposta vem EM_ANALISE em vez de PAGO.
+  // POST /pedidos/{id}/pagar: o antifraude decide entre PAGO e EM_ANALISE.
+  async function pagar() {
+    setErro('')
     setEtapa('processando')
-    setTimeout(() => {
-      atualizarStatus(compra.id, 'PAGO')
-      setEtapa('aprovado')
-    }, 1400)
+    try {
+      const pedido = await pagarPedido(compra.id)
+      setEtapa(pedido.status === 'EM_ANALISE' ? 'analise' : 'aprovado')
+    } catch (error) {
+      setErro(error.message)
+      setEtapa('pagamento')
+    }
+  }
+
+  // Cancelar antes de pagar devolve os lugares na hora.
+  async function cancelar() {
+    try {
+      await cancelarPedido(compra.id)
+    } catch {
+      // Se já expirou ou foi cancelado, só volta.
+    }
+    navigate(`/eventos/${compra.evento.id}`)
   }
 
   const minutos = String(Math.floor(segundos / 60)).padStart(2, '0')
@@ -78,6 +92,14 @@ function Compra() {
             <Link to="/meus-pedidos" className="eb-botao">Ver meus ingressos</Link>
             <Link to="/" className="eb-link">Voltar para a Celebra</Link>
           </div>
+        ) : etapa === 'analise' ? (
+          <div className="eb-resultado">
+            <div className="eb-check eb-check-analise" aria-hidden="true">…</div>
+            <h1>Compra em análise</h1>
+            <p>Sua compra está em análise. Avisaremos quando for aprovada. Seus lugares continuam reservados.</p>
+            <Link to="/meus-pedidos" className="eb-botao">Acompanhar em Meus ingressos</Link>
+            <Link to="/" className="eb-link">Voltar para a Celebra</Link>
+          </div>
         ) : etapa === 'expirado' ? (
           <div className="eb-resultado">
             <div className="eb-check eb-check-off" aria-hidden="true">!</div>
@@ -90,7 +112,7 @@ function Compra() {
             <div className="eb-cabecalho">
               <div>
                 <span className="eb-rotulo">Celebra · pedido #{compra.id}</span>
-                <h1>{formatarPreco(compra.total)}</h1>
+                <h1>{formatarPreco(compra.valorTotal)}</h1>
               </div>
               <div className={`eb-timer ${segundos < 120 ? 'eb-timer-alerta' : ''}`}>
                 <span className="eb-rotulo">Reserva expira em</span>
@@ -103,10 +125,10 @@ function Compra() {
               <div className="eb-resumo-info">
                 <strong>{compra.evento.nome}</strong>
                 <span>
-                  {compra.setor.nome} · {compra.quantidade}x {formatarPreco(compra.setor.preco)}
+                  {compra.setor.nome} · {compra.quantidade}x {formatarPreco(compra.valorTotal / compra.quantidade)}
                 </span>
               </div>
-              <span className="eb-resumo-total">{formatarPreco(compra.total)}</span>
+              <span className="eb-resumo-total">{formatarPreco(compra.valorTotal)}</span>
             </div>
 
             <span className="eb-rotulo">Forma de pagamento</span>
@@ -133,10 +155,12 @@ function Compra() {
             </div>
 
             <button type="button" className="eb-botao" onClick={pagar} disabled={etapa === 'processando'}>
-              {etapa === 'processando' ? 'Processando…' : `Pagar ${formatarPreco(compra.total)}`}
+              {etapa === 'processando' ? 'Processando…' : `Pagar ${formatarPreco(compra.valorTotal)}`}
             </button>
 
-            <Link to={`/eventos/${compra.evento.id}`} className="eb-link">Cancelar e voltar</Link>
+            {erro && <p className="eb-erro" role="alert">{erro}</p>}
+
+            <button type="button" className="eb-link eb-link-botao" onClick={cancelar}>Cancelar pedido e voltar</button>
 
             <p className="eb-aviso">Pagamento simulado para fins acadêmicos. Nenhum dado de cartão é coletado.</p>
           </>

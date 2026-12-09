@@ -265,3 +265,24 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Parte 4: cancelar como botão, aviso de análise e erro da API */
+.eb-link-botao {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.eb-check-analise {
+  background: #2f5f8a;
+}
+
+.eb-erro {
+  padding: 10px 12px;
+  border-left: 3px solid #c0392b;
+  border-radius: 4px;
+  background: #fdecea;
+  color: #8e2a20;
+  font-size: 14px;
+}

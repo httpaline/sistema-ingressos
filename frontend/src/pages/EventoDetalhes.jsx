@@ -76,7 +76,7 @@ function EventoDetalhes() {
     setErroCompra('')
     setReservando(true)
     try {
-      const pedido = await criarPedido(evento, setor, quantidade)
+      const pedido = await criarPedido(setor.id, quantidade)
       navigate('/compra', { state: { pedido } })
     } catch (error) {
       setErroCompra(

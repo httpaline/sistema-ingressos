@@ -154,3 +154,47 @@
     right: 16px;
   }
 }
+
+/* ---------- Parte 4: pedido com ações (pagar, cancelar, reembolso) ---------- */
+.pedidos-aviso {
+  margin-bottom: 24px;
+}
+
+.pedido-grupo {
+  display: grid;
+  gap: 14px;
+}
+
+.pedido-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--texto-apagado);
+}
+
+.pedido-acoes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pedido-botao {
+  padding: 8px 18px;
+  font-size: 14px;
+}
+
+.pedido-link {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.qr-ingresso {
+  display: block;
+  background: #fff;
+  padding: 4px;
+  image-rendering: pixelated;
+}

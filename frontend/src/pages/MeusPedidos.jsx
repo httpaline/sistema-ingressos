@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
-import QrIlustrativo from '../components/QrIlustrativo'
+import QrIngresso from '../components/QrIngresso'
 import CodigoBarras from '../components/CodigoBarras'
 import { diaEMes, formatarHora, formatarPreco, temaDoEvento } from '../utils/formatar'
-import { buscarMeusIngressos, meusPedidosLocais } from '../services/pedidos'
+import { buscarMeusPedidos, cancelarPedido } from '../services/pedidos'
 import './MeusPedidos.css'
 
 const STATUS = {
@@ -19,7 +19,7 @@ const STATUS = {
   USADO: { tom: 'tom-creme', texto: 'Ingresso já utilizado', carimbo: 'Utilizado' },
 }
 
-// Um pedido pago vira um bilhete por ingresso (cada um com seu código);
+// Um pedido pago vira um bilhete por ingresso (cada um com seu QR code);
 // os demais aparecem como um bilhete só, com o status do pedido.
 function bilhetesDoPedido(pedido) {
   const base = {
@@ -27,7 +27,6 @@ function bilhetesDoPedido(pedido) {
     status: pedido.status,
     evento: pedido.evento.nome,
     dataHora: pedido.evento.dataHora,
-    local: pedido.evento.local,
     setor: pedido.setor.nome,
   }
 
@@ -37,7 +36,7 @@ function bilhetesDoPedido(pedido) {
       chave: ingresso.codigo,
       codigo: ingresso.codigo,
       quantidade: 1,
-      total: pedido.setor.preco,
+      total: ingresso.valorPago,
       status: ingresso.usado ? 'USADO' : 'PAGO',
     }))
   }
@@ -47,37 +46,62 @@ function bilhetesDoPedido(pedido) {
     chave: `pedido-${pedido.id}`,
     codigo: String(pedido.id),
     quantidade: pedido.quantidade,
-    total: pedido.total,
+    total: pedido.valorTotal,
   }]
 }
 
-function MeusPedidos() {
-  const [bilhetes, setBilhetes] = useState(() => meusPedidosLocais().flatMap(bilhetesDoPedido))
+function tempoRestante(dataExpiracao, agora) {
+  const segundos = Math.max(0, Math.round((new Date(dataExpiracao) - agora) / 1000))
+  return `${String(Math.floor(segundos / 60)).padStart(2, '0')}:${String(segundos % 60).padStart(2, '0')}`
+}
 
-  // Junta os ingressos pagos que a API já conhece (quando a Parte 4 entrar).
-  useEffect(() => {
-    buscarMeusIngressos()
-      .then((daApi) => {
-        const locais = meusPedidosLocais().flatMap(bilhetesDoPedido)
-        const codigos = new Set(locais.map((b) => b.codigo))
-        const novos = (daApi || [])
-          .filter((i) => !codigos.has(String(i.codigo)))
-          .map((i) => ({
-            chave: String(i.codigo),
-            codigo: String(i.codigo),
-            pedidoId: null,
-            status: i.usado ? 'USADO' : 'PAGO',
-            evento: i.evento.nome,
-            dataHora: i.evento.dataHora,
-            local: i.evento.local,
-            setor: i.setor,
-            quantidade: 1,
-            total: i.valorPago,
-          }))
-        setBilhetes([...locais, ...novos])
+function MeusPedidos() {
+  const navigate = useNavigate()
+  const [pedidos, setPedidos] = useState(null)
+  const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [agora, setAgora] = useState(() => new Date())
+
+  const carregar = useCallback(() => {
+    return buscarMeusPedidos()
+      .then((lista) => {
+        setPedidos(lista)
+        setErro('')
       })
-      .catch(() => {})
+      .catch((error) => setErro(error.message))
   }, [])
+
+  useEffect(() => {
+    carregar()
+  }, [carregar])
+
+  // Relógio para o "expira em" dos pedidos aguardando pagamento.
+  useEffect(() => {
+    const timer = setInterval(() => setAgora(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  async function cancelar(pedido) {
+    const pago = pedido.status === 'PAGO'
+    const texto = pago
+      ? `Cancelar a compra e pedir o reembolso de ${formatarPreco(pedido.valorTotal)}?`
+      : 'Cancelar este pedido? Os lugares voltam para a venda.'
+    if (!window.confirm(texto)) return
+
+    setAviso('')
+    setErro('')
+    try {
+      const atualizado = await cancelarPedido(pedido.id)
+      setAviso(
+        atualizado.status === 'REEMBOLSADO'
+          ? `Reembolso de ${formatarPreco(atualizado.valorReembolsado)} registrado.`
+          : 'Pedido cancelado. Os lugares voltaram para a venda.'
+      )
+      await carregar()
+    } catch (error) {
+      setErro(error.message)
+    }
+  }
 
   return (
     <div className="pagina">
@@ -89,13 +113,57 @@ function MeusPedidos() {
           <h1 className="serif">Meus ingressos</h1>
         </header>
 
+        {aviso && <p className="mensagem-sucesso pedidos-aviso" role="status">{aviso}</p>}
+        {erro && <p className="mensagem-erro pedidos-aviso" role="alert">{erro}</p>}
+
         <div className="pedidos-lista">
-          {bilhetes.length === 0 && (
+          {pedidos === null && !erro && <p className="mono">Abrindo a gaveta…</p>}
+          {pedidos?.length === 0 && (
             <p className="mono">Você ainda não tem ingressos. Que tal escolher uma noite?</p>
           )}
-          {bilhetes.map((bilhete) => (
-            <IngressoPedido key={bilhete.chave} pedido={bilhete} />
-          ))}
+
+          {pedidos?.map((pedido) => {
+            const aguardando =
+              pedido.status === 'AGUARDANDO_PAGAMENTO' && new Date(pedido.dataExpiracao) > agora
+
+            return (
+              <section key={pedido.id} className="pedido-grupo">
+                <header className="pedido-barra mono">
+                  <span>Pedido #{pedido.id} · {formatarPreco(pedido.valorTotal)}</span>
+
+                  {aguardando && (
+                    <span className="pedido-acoes">
+                      <span>expira em {tempoRestante(pedido.dataExpiracao, agora)}</span>
+                      <button type="button" className="botao pedido-botao" onClick={() => navigate('/compra', { state: { pedido } })}>
+                        Pagar
+                      </button>
+                      <button type="button" className="link-sutil pedido-link" onClick={() => cancelar(pedido)}>
+                        Cancelar
+                      </button>
+                    </span>
+                  )}
+
+                  {pedido.status === 'PAGO' && (
+                    <button type="button" className="link-sutil pedido-link" onClick={() => cancelar(pedido)}>
+                      Cancelar e pedir reembolso
+                    </button>
+                  )}
+
+                  {pedido.status === 'REEMBOLSADO' && (
+                    <span>Reembolso de {formatarPreco(pedido.valorReembolsado)} registrado</span>
+                  )}
+                </header>
+
+                {bilhetesDoPedido(
+                  pedido.status === 'AGUARDANDO_PAGAMENTO' && !aguardando
+                    ? { ...pedido, status: 'EXPIRADO' }
+                    : pedido
+                ).map((bilhete) => (
+                  <IngressoPedido key={bilhete.chave} pedido={bilhete} />
+                ))}
+              </section>
+            )
+          })}
         </div>
 
         <Link to="/" className="link-sutil">← Ver mais eventos</Link>
@@ -113,12 +181,12 @@ function IngressoPedido({ pedido }) {
     <article className={`bilhete recorte ${info.tom} ${valido ? '' : 'bilhete-inativo'}`}>
       <div className="bilhete-canhoto">
         {valido ? (
-          <QrIlustrativo codigo={pedido.codigo} tamanho={96} />
+          <QrIngresso codigo={pedido.codigo} tamanho={96} />
         ) : (
           <CodigoBarras codigo={pedido.codigo} largura={28} altura={110} />
         )}
         <span className="bilhete-codigo mono">
-          {valido || !pedido.pedidoId ? pedido.codigo.slice(0, 8).toUpperCase() : `#${pedido.pedidoId}`}
+          {valido ? pedido.codigo.slice(0, 8).toUpperCase() : `#${pedido.pedidoId}`}
         </span>
       </div>
 

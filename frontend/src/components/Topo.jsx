@@ -22,6 +22,7 @@ function Topo() {
   const navigate = useNavigate()
   const nome = localStorage.getItem('nome')
   const logada = Boolean(localStorage.getItem('token'))
+  const perfil = localStorage.getItem('perfil')
 
   function sair() {
     localStorage.removeItem('token')
@@ -41,7 +42,9 @@ function Topo() {
         <NavLink to="/" end>Eventos</NavLink>
         {logada ? (
           <>
-            <NavLink to="/meus-pedidos">Meus ingressos</NavLink>
+            {perfil === 'CLIENTE' && <NavLink to="/meus-pedidos">Meus ingressos</NavLink>}
+            {perfil === 'ADMIN' && <NavLink to="/admin/analise">Análise</NavLink>}
+            {(perfil === 'PORTARIA' || perfil === 'ADMIN') && <NavLink to="/portaria">Portaria</NavLink>}
             <span className="topo-ola">Olá, {nome?.split(' ')[0] || 'cliente'}</span>
             <button type="button" onClick={sair}>Sair</button>
           </>

@@ -21,7 +21,8 @@ async function requisicao(url, options = {}) {
   const texto = await resposta.text()
   const dados = texto ? JSON.parse(texto) : null
 
-  if (resposta.status === 401) {
+  // Só derruba a sessão se havia token (senha errada no login também é 401).
+  if (resposta.status === 401 && token) {
     localStorage.removeItem('token')
     localStorage.removeItem('nome')
     localStorage.removeItem('perfil')
@@ -39,4 +40,17 @@ async function requisicao(url, options = {}) {
   return dados
 }
 
-export { API_URL, requisicao }
+// Busca uma imagem protegida (ex.: QR code) enviando o token e devolve uma URL local.
+// A tag <img> sozinha não envia o header Authorization.
+async function buscarImagem(url) {
+  const token = localStorage.getItem('token')
+  const resposta = await fetch(`${API_URL}${url}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!resposta.ok) {
+    throw new Error('Não foi possível carregar a imagem')
+  }
+  return URL.createObjectURL(await resposta.blob())
+}
+
+export { API_URL, requisicao, buscarImagem }

@@ -1,65 +1,73 @@
-import { requisicao } from './api'
+import { buscarImagem, requisicao } from './api'
 
-// Pedidos criados neste navegador. Enquanto a Parte 4 (pagar/cancelar)
-// não está na main, o pagamento é simulado e o status fica guardado aqui.
-const CHAVE = 'pedidosCelebra'
-
-function emailLogado() {
-  return (localStorage.getItem('email') || '').toLowerCase()
-}
-
-function lerTodos() {
-  return JSON.parse(localStorage.getItem(CHAVE) || '[]')
-}
-
-function gravarTodos(pedidos) {
-  localStorage.setItem(CHAVE, JSON.stringify(pedidos))
-}
+// ---------- Cliente ----------
 
 // POST /pedidos: a API confere as regras (2h antes, idade, até 4 por
-// pessoa, setor esgotado), reserva os lugares e gera os ingressos.
-async function criarPedido(evento, setor, quantidade) {
-  const pedido = await requisicao('/pedidos', {
+// pessoa, setor esgotado), reserva os lugares por 15 minutos e gera os ingressos.
+async function criarPedido(setorId, quantidade) {
+  return await requisicao('/pedidos', {
     method: 'POST',
-    body: JSON.stringify({ setorId: setor.id, quantidade }),
+    body: JSON.stringify({ setorId, quantidade }),
   })
-
-  const local = {
-    id: pedido.id,
-    email: emailLogado(),
-    status: pedido.status,
-    evento: { id: evento.id, nome: evento.nome, dataHora: evento.dataHora, local: evento.local },
-    setor: { id: setor.id, nome: setor.nome, preco: Number(setor.preco) },
-    quantidade: pedido.quantidade,
-    total: Number(pedido.valorTotal),
-    dataExpiracao: pedido.dataExpiracao,
-    ingressos: pedido.ingressos.map((i) => ({ codigo: String(i.codigo), usado: i.usado })),
-  }
-
-  gravarTodos([...lerTodos().filter((p) => p.id !== local.id), local])
-  return local
 }
 
-function atualizarStatus(pedidoId, status) {
-  gravarTodos(lerTodos().map((p) => (p.id === pedidoId ? { ...p, status } : p)))
+// GET /me/pedidos: do mais recente para o mais antigo.
+async function buscarMeusPedidos() {
+  return await requisicao('/me/pedidos')
 }
 
-// Pedidos da pessoa logada, com os vencidos marcados como expirados.
-function meusPedidosLocais() {
-  const agora = new Date()
-  return lerTodos()
-    .filter((p) => p.email === emailLogado())
-    .map((p) =>
-      p.status === 'AGUARDANDO_PAGAMENTO' && new Date(p.dataExpiracao) < agora
-        ? { ...p, status: 'EXPIRADO' }
-        : p
-    )
-    .sort((a, b) => b.id - a.id)
+// Pagamento simulado. Baixo risco: PAGO. Alto risco: EM_ANALISE (antifraude).
+async function pagarPedido(pedidoId) {
+  return await requisicao(`/pedidos/${pedidoId}/pagar`, { method: 'POST' })
 }
 
-// GET /me/ingressos: ingressos de pedidos pagos que a API já conhece.
-async function buscarMeusIngressos() {
-  return await requisicao('/me/ingressos')
+// Aguardando pagamento: CANCELADO. Pago com mais de 48h: REEMBOLSADO.
+async function cancelarPedido(pedidoId) {
+  return await requisicao(`/pedidos/${pedidoId}/cancelar`, { method: 'POST' })
 }
 
-export { criarPedido, atualizarStatus, meusPedidosLocais, buscarMeusIngressos }
+async function buscarQrCode(codigo) {
+  return await buscarImagem(`/ingressos/${codigo}/qrcode`)
+}
+
+// ---------- Admin ----------
+
+async function buscarPedidosEmAnalise() {
+  return await requisicao('/admin/pedidos?status=EM_ANALISE')
+}
+
+async function aprovarPedido(pedidoId) {
+  return await requisicao(`/admin/pedidos/${pedidoId}/aprovar`, { method: 'POST' })
+}
+
+async function recusarPedido(pedidoId) {
+  return await requisicao(`/admin/pedidos/${pedidoId}/recusar`, { method: 'POST' })
+}
+
+// ---------- Portaria ----------
+
+async function fazerCheckin(codigo) {
+  return await requisicao(`/checkin/${encodeURIComponent(codigo.trim())}`, { method: 'POST' })
+}
+
+// ---------- Assistente ----------
+
+async function perguntarAssistente(mensagem) {
+  return await requisicao('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ mensagem }),
+  })
+}
+
+export {
+  criarPedido,
+  buscarMeusPedidos,
+  pagarPedido,
+  cancelarPedido,
+  buscarQrCode,
+  buscarPedidosEmAnalise,
+  aprovarPedido,
+  recusarPedido,
+  fazerCheckin,
+  perguntarAssistente,
+}
