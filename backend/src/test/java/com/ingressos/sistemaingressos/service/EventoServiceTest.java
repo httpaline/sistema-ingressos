@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -67,6 +68,27 @@ class EventoServiceTest {
         assertEquals(new BigDecimal("60.00"), segundo.menorPreco());
         assertTrue(segundo.esgotado());
         assertFalse(segundo.vendasAbertas());
+    }
+
+    @Test
+    @DisplayName("Deve esconder eventos acima da idade da cliente, considerando a data do evento (RN13)")
+    void deveFiltrarEventosPelaIdade() {
+        Evento adulto = criarEvento(1L, "Festa +18", LocalDateTime.now().plusDays(5), StatusEvento.ATIVO);
+        Evento livre = criarEvento(2L, "Teatro infantil", LocalDateTime.now().plusDays(6), StatusEvento.ATIVO);
+        livre.setClassificacaoEtaria(ClassificacaoEtaria.LIVRE);
+        when(eventoRepository.findByStatusAndDataHoraAfterOrderByDataHoraAsc(eq(StatusEvento.ATIVO), any(LocalDateTime.class)))
+                .thenReturn(List.of(adulto, livre));
+
+        LocalDate trezeAnos = LocalDate.now().minusYears(13);
+        List<EventoResumoResponse> paraAdolescente = eventoService.listarDisponiveis(trezeAnos);
+        assertEquals(1, paraAdolescente.size());
+        assertEquals("Teatro infantil", paraAdolescente.get(0).nome());
+
+        LocalDate trintaAnos = LocalDate.now().minusYears(30);
+        assertEquals(2, eventoService.listarDisponiveis(trintaAnos).size());
+
+        // Sem data de nascimento (visitante), mostra tudo
+        assertEquals(2, eventoService.listarDisponiveis(null).size());
     }
 
     @Test

@@ -14,7 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.List;
 
 @Service
@@ -30,6 +32,26 @@ public class EventoService {
                 .stream()
                 .map(this::toResumoResponse)
                 .toList();
+    }
+
+    // Lista só os eventos que a pessoa tem idade para ver (RN13: idade na DATA DO EVENTO).
+    // Sem data de nascimento (visitante, admin, portaria), mostra tudo.
+    @Transactional(readOnly = true)
+    public List<EventoResumoResponse> listarDisponiveis(LocalDate dataNascimento) {
+        if (dataNascimento == null) {
+            return listarDisponiveis();
+        }
+        return eventoRepository
+                .findByStatusAndDataHoraAfterOrderByDataHoraAsc(StatusEvento.ATIVO, LocalDateTime.now())
+                .stream()
+                .filter(evento -> temIdadeParaEvento(dataNascimento, evento))
+                .map(this::toResumoResponse)
+                .toList();
+    }
+
+    private boolean temIdadeParaEvento(LocalDate dataNascimento, Evento evento) {
+        int idade = Period.between(dataNascimento, evento.getDataHora().toLocalDate()).getYears();
+        return idade >= evento.getClassificacaoEtaria().getIdadeMinima();
     }
 
     @Transactional(readOnly = true)

@@ -11,6 +11,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class UsuarioLogadoService {
@@ -28,6 +30,15 @@ public class UsuarioLogadoService {
 
         return usuarioRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Token ausente ou inválido"));
+    }
+
+    // A cliente logada, se houver. Visitante, ADMIN e PORTARIA recebem vazio (sem erro)
+    public Optional<Cliente> clienteLogadoOpcional() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            return Optional.empty();
+        }
+        return clienteRepository.findByUsuarioEmail(auth.getName());
     }
 
     // A cliente logada. ADMIN e PORTARIA não têm Cliente, então recebem 403

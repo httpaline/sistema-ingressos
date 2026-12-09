@@ -2,9 +2,11 @@ package com.ingressos.sistemaingressos.service;
 
 import com.ingressos.sistemaingressos.dto.EventoResumoResponse;
 import com.ingressos.sistemaingressos.exception.NegocioException;
+import com.ingressos.sistemaingressos.model.Cliente;
 import com.ingressos.sistemaingressos.model.Ingresso;
 import com.ingressos.sistemaingressos.model.Pedido;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
+import com.ingressos.sistemaingressos.repository.ClienteRepository;
 import com.ingressos.sistemaingressos.repository.IngressoRepository;
 import com.ingressos.sistemaingressos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +16,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -27,6 +30,7 @@ public class AssistenteTools {
     private final EventoService eventoService;
     private final PedidoRepository pedidoRepository;
     private final IngressoRepository ingressoRepository;
+    private final ClienteRepository clienteRepository;
 
     public record PedidoResumo(Long id, StatusPedido status, BigDecimal valorTotal,
                                LocalDateTime dataCriacao, List<String> eventos) {
@@ -38,8 +42,14 @@ public class AssistenteTools {
     }
 
     @Tool(description = "Lista os eventos com venda disponível, em ordem de data, com o menor preço de cada um")
-    public List<EventoResumoResponse> listarEventos() {
-        return eventoService.listarDisponiveis();
+    public List<EventoResumoResponse> listarEventos(ToolContext contexto) {
+        // Cliente logada só vê eventos compatíveis com a idade dela
+        String email = email(contexto);
+        LocalDate dataNascimento = email == null ? null
+                : clienteRepository.findByUsuarioEmail(email)
+                        .map(Cliente::getDataNascimento)
+                        .orElse(null);
+        return eventoService.listarDisponiveis(dataNascimento);
     }
 
     @Tool(description = "Mostra os detalhes de um evento: descrição, setores, preços e ingressos disponíveis")
