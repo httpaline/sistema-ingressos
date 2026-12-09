@@ -153,6 +153,20 @@
   gap: 34px 28px;
 }
 
+/* Link da vitrine para a agenda */
+.cartazes-mais {
+  display: inline-block;
+  margin-top: 34px;
+  color: var(--ouro);
+  font-size: 17px;
+  text-decoration: none;
+  border-bottom: 1px dashed currentColor;
+}
+
+.cartazes-mais:hover {
+  color: var(--creme);
+}
+
 .cartaz-envoltorio {
   display: block;
   text-decoration: none;

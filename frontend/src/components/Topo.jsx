@@ -44,6 +44,7 @@ function Topo() {
 
       <nav className="topo-nav">
         <NavLink to="/" end>Eventos</NavLink>
+        <NavLink to="/agenda">Agenda</NavLink>
         {logada ? (
           <>
             {perfil === 'CLIENTE' && <NavLink to="/meus-pedidos">Meus ingressos</NavLink>}
