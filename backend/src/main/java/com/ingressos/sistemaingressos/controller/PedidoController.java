@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,15 +33,5 @@ public class PedidoController {
         return pedidoService.meusPedidos();
     }
 
-    @PostMapping("/pedidos/{pedidoId}/pagar")
-    @PreAuthorize("hasRole('CLIENTE')")
-    public PedidoResponse pagarPedido(@PathVariable Long pedidoId) {
-        return pedidoService.pagarPedido(pedidoId);
-    }
-
-    @PostMapping("/pedidos/{pedidoId}/cancelar")
-    @PreAuthorize("hasRole('CLIENTE')")
-    public PedidoResponse cancelarPedido(@PathVariable Long pedidoId) {
-        return pedidoService.cancelarPedido(pedidoId);
-    }
+    // Pagar e cancelar ficam no CicloPedidoController (veio da main)
 }
