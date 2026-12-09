@@ -8,14 +8,32 @@ const BOAS_VINDAS = {
   texto: 'Oi! Sou a bilheteria da Celebra. Posso falar dos eventos, dos lugares disponíveis e dos seus ingressos.',
 }
 
-// Perguntas comuns: um clique e a pergunta vai direto para a assistente
+// Perguntas comuns (FAQ). As de regra têm resposta fixa: aparecem na hora e
+// não gastam a cota da Groq. As que dependem de dados vão para a assistente.
 const PERGUNTAS_COMUNS = [
-  'Quais eventos estão à venda?',
-  'Ainda tem lugar no próximo show?',
-  'Quais são os meus ingressos?',
-  'Quantos ingressos posso comprar?',
-  'Até quando posso cancelar?',
-  'Como entro no evento?',
+  { pergunta: 'Quais eventos estão à venda?' },
+  { pergunta: 'Ainda tem lugar no próximo evento?' },
+  { pergunta: 'Quais são os meus ingressos?' },
+  {
+    pergunta: 'Quantos ingressos posso comprar?',
+    resposta: 'Até **4 ingressos por evento** para cada pessoa, somando todos os seus pedidos daquele evento. Em eventos diferentes, o limite vale separado para cada um.',
+  },
+  {
+    pergunta: 'Até quando posso cancelar?',
+    resposta: 'Você pode cancelar em **Meus ingressos** até **48 horas antes** do evento. Se o pedido já estava pago, o valor é reembolsado.',
+  },
+  {
+    pergunta: 'Quanto tempo tenho para pagar?',
+    resposta: 'Depois de reservar, você tem **15 minutos** para pagar. Sem pagamento, o pedido expira e os lugares voltam à venda.',
+  },
+  {
+    pergunta: 'Como entro no evento?',
+    resposta: 'É só mostrar o **QR code** do ingresso na portaria, pelo celular ou pelo PDF que você baixa em **Meus ingressos**. Cada ingresso vale uma entrada.',
+  },
+  {
+    pergunta: 'O que é "em análise"?',
+    resposta: 'Algumas compras passam por uma **conferência de segurança**. Seus lugares ficam guardados e, assim que a equipe aprovar, o ingresso aparece em Meus ingressos.',
+  },
 ]
 
 // A assistente responde em Markdown: mostra **negrito** como negrito
@@ -53,6 +71,19 @@ function ChatCelebra() {
   }, [mensagens, aberto])
 
   if (!podeUsar) return null
+
+  function escolherPergunta({ pergunta, resposta }) {
+    if (pensando) return
+    if (!resposta) {
+      enviar(pergunta)
+      return
+    }
+    setMensagens((atual) => [
+      ...atual,
+      { autor: 'cliente', texto: pergunta },
+      { autor: 'assistente', texto: resposta },
+    ])
+  }
 
   function enviarDigitado(event) {
     event.preventDefault()
@@ -102,14 +133,14 @@ function ChatCelebra() {
           </div>
 
           <div className="chat-sugestoes" aria-label="Perguntas comuns">
-            {PERGUNTAS_COMUNS.map((pergunta) => (
+            {PERGUNTAS_COMUNS.map((item) => (
               <button
-                key={pergunta}
+                key={item.pergunta}
                 type="button"
-                onClick={() => enviar(pergunta)}
+                onClick={() => escolherPergunta(item)}
                 disabled={pensando}
               >
-                {pergunta}
+                {item.pergunta}
               </button>
             ))}
           </div>
