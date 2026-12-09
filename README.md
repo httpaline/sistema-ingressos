@@ -38,6 +38,18 @@ Sistema de venda de ingressos com **controle de concorrência**, **antifraude co
 7. Um ingresso não pode ser utilizado mais de uma vez.
 8. Uma compra aprovada deve reservar e baixar a disponibilidade dos ingressos de forma segura, mesmo com compras simultâneas.
 
+## ▶️ Como rodar
+
+Na raiz do projeto, com o Docker Desktop aberto e o arquivo `.env` preenchido (`DB_USER`, `DB_PASSWORD`, `JWT_SECRET`):
+
+```bash
+npm run dev       # MySQL no Docker + backend (8080) + front (5173)
+npm run dev:h2    # sem Docker: banco H2 em memória (os dados somem ao parar)
+npm run db:stop   # desliga o MySQL do Docker
+```
+
+O script acha o Java 21 sozinho, instala as dependências do front na primeira vez e mostra o log de cada parte com uma cor. `Ctrl+C` para backend e front juntos.
+
 ## 🛠️ Tecnologias
 
 Java · Spring Boot · Spring Data JPA · Spring AI · Groq · PostgreSQL · Python · scikit-learn · Docker
