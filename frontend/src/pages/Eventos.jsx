@@ -11,7 +11,7 @@ import {
   formatarData,
   formatarHora,
   formatarPreco,
-  temaDoEvento,
+  temaEscolhido,
   tomPorPosicao,
 } from '../utils/formatar'
 import './Eventos.css'
@@ -116,7 +116,7 @@ function IngressoDestaque({ evento }) {
       </div>
 
       <div className="destaque-arte">
-        <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
+        <Gravura tema={temaEscolhido(evento)} imagem={evento.imagem} titulo={evento.nome} />
       </div>
     </Link>
   )
@@ -129,7 +129,7 @@ function CartazEvento({ evento }) {
     <Link to={`/eventos/${evento.id}`} className={`cartaz-envoltorio ${indisponivel ? 'cartaz-off' : ''}`}>
       <article className="cartaz selo">
         <div className="cartaz-gravura">
-          <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
+          <Gravura tema={temaEscolhido(evento)} imagem={evento.imagem} titulo={evento.nome} />
         </div>
 
         <div className="cartaz-titulo">
@@ -151,7 +151,7 @@ function CartazEvento({ evento }) {
           </div>
           <div>
             <dt>A partir de :</dt>
-            <dd>{formatarPreco(evento.menorPreco)}</dd>
+            <dd>{Number(evento.menorPreco) > 0 ? formatarPreco(evento.menorPreco) : 'Em breve'}</dd>
           </div>
         </dl>
 

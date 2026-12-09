@@ -165,7 +165,8 @@ function Festa({ hachura }) {
 
 const CENAS = { noite: Noite, palco: Palco, teatro: Teatro, riso: Riso, festa: Festa }
 
-function Gravura({ tema = 'noite', className = '', titulo }) {
+// Com `imagem`, mostra a foto enviada pelo admin no lugar da gravura.
+function Gravura({ tema = 'noite', imagem, className = '', titulo }) {
   const id = useId().replace(/:/g, '')
   const hachura = `hachura-${id}`
   const Cena = CENAS[tema] || Noite
@@ -185,7 +186,11 @@ function Gravura({ tema = 'noite', className = '', titulo }) {
         </pattern>
       </defs>
       <rect width="240" height="160" fill={PRETO} />
-      <Cena hachura={hachura} />
+      {imagem ? (
+        <image href={imagem} width="240" height="160" preserveAspectRatio="xMidYMid slice" />
+      ) : (
+        <Cena hachura={hachura} />
+      )}
     </svg>
   )
 }

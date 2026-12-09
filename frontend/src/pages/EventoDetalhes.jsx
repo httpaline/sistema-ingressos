@@ -11,7 +11,7 @@ import {
   formatarData,
   formatarHora,
   formatarPreco,
-  temaDoEvento,
+  temaEscolhido,
   tomPorPosicao,
 } from '../utils/formatar'
 import './EventoDetalhes.css'
@@ -99,7 +99,7 @@ function EventoDetalhes() {
         <div className="detalhe-grade">
           <article className="detalhe-cartaz selo">
             <div className="detalhe-gravura">
-              <Gravura tema={temaDoEvento(evento.nome)} titulo={evento.nome} />
+              <Gravura tema={temaEscolhido(evento)} imagem={evento.imagem} titulo={evento.nome} />
             </div>
             <div className="detalhe-titulo">
               <h1 className="serif">{evento.nome}</h1>

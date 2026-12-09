@@ -40,6 +40,13 @@ public class Evento {
     @Column(nullable = false)
     private ClassificacaoEtaria classificacaoEtaria;
 
+    // Ilustração escolhida pelo admin (riso, teatro, palco, festa, noite)
+    private String tema;
+
+    // Foto enviada pelo admin, guardada como data URL (já reduzida no navegador)
+    @Lob
+    private String imagem;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatusEvento status = StatusEvento.ATIVO;

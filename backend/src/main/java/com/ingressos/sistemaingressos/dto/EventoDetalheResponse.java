@@ -12,6 +12,8 @@ public record EventoDetalheResponse(
         String descricao,
         LocalDateTime dataHora,
         String local,
+        String tema,
+        String imagem,
         ClassificacaoEtaria classificacaoEtaria,
         int idadeMinima,
         StatusEvento status,

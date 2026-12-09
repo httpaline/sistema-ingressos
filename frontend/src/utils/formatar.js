@@ -23,6 +23,20 @@ export function formatarClassificacao(idade) {
   return idade === 0 ? 'L' : String(idade)
 }
 
+// Ilustrações que o admin pode escolher para um evento
+export const ILUSTRACOES = [
+  { tema: 'palco', nome: 'Show' },
+  { tema: 'teatro', nome: 'Teatro' },
+  { tema: 'riso', nome: 'Stand-up' },
+  { tema: 'festa', nome: 'Festa' },
+  { tema: 'noite', nome: 'Noite' },
+]
+
+// Ilustração do evento: a que o admin escolheu ou, se não tiver, pelo nome
+export function temaEscolhido(evento) {
+  return evento.tema || temaDoEvento(evento.nome)
+}
+
 // Escolhe a ilustração pelo nome do evento
 export function temaDoEvento(nome = '') {
   const n = nome.toLowerCase()

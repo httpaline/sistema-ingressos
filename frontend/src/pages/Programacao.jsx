@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Topo from '../components/Topo'
+import Gravura from '../components/Gravura'
 import {
   buscarEventoPorId,
   buscarEventos,
@@ -7,7 +8,7 @@ import {
   cadastrarSetor,
   cancelarEvento,
 } from '../services/eventos'
-import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
+import { ILUSTRACOES, formatarData, formatarHora, formatarPreco, temaDoEvento, temaEscolhido } from '../utils/formatar'
 import './Operacao.css'
 import './Programacao.css'
 
@@ -20,7 +21,29 @@ const CLASSIFICACOES = [
   { valor: 'DEZOITO', texto: '18 anos' },
 ]
 
-const EVENTO_VAZIO = { nome: '', descricao: '', dataHora: '', local: '', classificacaoEtaria: 'LIVRE' }
+const EVENTO_VAZIO = { nome: '', descricao: '', dataHora: '', local: '', classificacaoEtaria: 'LIVRE', tema: '', imagem: '' }
+
+// Reduz a foto no navegador antes de enviar (máx. 900 px de largura, JPEG)
+function reduzirFoto(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader()
+    leitor.onerror = () => reject(new Error('Não deu para ler a imagem.'))
+    leitor.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Esse arquivo não parece ser uma imagem.'))
+      img.onload = () => {
+        const escala = Math.min(1, 900 / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * escala)
+        canvas.height = Math.round(img.height * escala)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.src = leitor.result
+    }
+    leitor.readAsDataURL(arquivo)
+  })
+}
 const SETOR_VAZIO = { nome: '', capacidade: '', preco: '' }
 
 function Programacao() {
@@ -62,7 +85,11 @@ function Programacao() {
     setErro('')
     setAviso('')
     try {
-      const criado = await cadastrarEvento(novoEvento)
+      const criado = await cadastrarEvento({
+        ...novoEvento,
+        tema: novoEvento.tema || null,
+        imagem: novoEvento.imagem || null,
+      })
       setNovoEvento(EVENTO_VAZIO)
       setAviso(`"${criado.nome}" criado. Agora cadastre os setores para abrir as vendas.`)
       await carregar()
@@ -118,6 +145,23 @@ function Programacao() {
     return (e) => setNovoEvento({ ...novoEvento, [campo]: e.target.value })
   }
 
+  function escolherIlustracao(tema) {
+    setNovoEvento({ ...novoEvento, tema, imagem: '' })
+  }
+
+  async function escolherFoto(e) {
+    const arquivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!arquivo) return
+    setErro('')
+    try {
+      const imagem = await reduzirFoto(arquivo)
+      setNovoEvento({ ...novoEvento, tema: '', imagem })
+    } catch (error) {
+      setErro(error.message)
+    }
+  }
+
   function mudarSetor(campo) {
     return (e) => setNovoSetor({ ...novoSetor, [campo]: e.target.value })
   }
@@ -159,6 +203,45 @@ function Programacao() {
               ))}
             </select>
 
+            <fieldset className="programacao-arte">
+              <legend>Imagem de exibição</legend>
+              <div className="programacao-previa">
+                <Gravura
+                  tema={novoEvento.tema || temaDoEvento(novoEvento.nome)}
+                  imagem={novoEvento.imagem}
+                  titulo="Prévia da imagem do evento"
+                />
+              </div>
+              <p className="programacao-dica">
+                {novoEvento.imagem
+                  ? 'Foto enviada.'
+                  : novoEvento.tema
+                    ? 'Ilustração escolhida.'
+                    : 'Sem escolha, a ilustração segue o nome do evento.'}
+              </p>
+              <div className="programacao-opcoes" role="radiogroup" aria-label="Ilustrações">
+                {ILUSTRACOES.map((i) => (
+                  <button
+                    key={i.tema}
+                    type="button"
+                    role="radio"
+                    aria-label={i.nome}
+                    aria-checked={novoEvento.tema === i.tema}
+                    className={`programacao-opcao ${novoEvento.tema === i.tema ? 'escolhida' : ''}`}
+                    onClick={() => escolherIlustracao(i.tema)}
+                  >
+                    <Gravura tema={i.tema} titulo={i.nome} />
+                    <span>{i.nome}</span>
+                  </button>
+                ))}
+                <label className={`programacao-opcao programacao-foto ${novoEvento.imagem ? 'escolhida' : ''}`}>
+                  <input type="file" accept="image/*" onChange={escolherFoto} />
+                  <span className="programacao-mais" aria-hidden="true">+</span>
+                  <span>Enviar foto</span>
+                </label>
+              </div>
+            </fieldset>
+
             <button type="submit" className="botao" disabled={ocupado}>Criar evento</button>
           </form>
 
@@ -169,7 +252,10 @@ function Programacao() {
             {eventos?.map((evento) => (
               <article key={evento.id} className="programacao-item">
                 <div className="programacao-linha">
-                  <div>
+                  <div className="programacao-miniatura">
+                    <Gravura tema={temaEscolhido(evento)} imagem={evento.imagem} titulo={evento.nome} />
+                  </div>
+                  <div className="programacao-dados">
                     <h3 className="serif">{evento.nome}</h3>
                     <p className="mono">
                       {formatarData(evento.dataHora)} · {formatarHora(evento.dataHora)} · {evento.local}

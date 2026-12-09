@@ -46,6 +46,8 @@ public class EventoService {
         evento.setDataHora(request.dataHora());
         evento.setLocal(request.local());
         evento.setClassificacaoEtaria(request.classificacaoEtaria());
+        evento.setTema(request.tema());
+        evento.setImagem(request.imagem());
         evento.setStatus(StatusEvento.ATIVO);
 
         return toDetalheResponse(eventoRepository.save(evento));
@@ -59,6 +61,8 @@ public class EventoService {
         evento.setDataHora(request.dataHora());
         evento.setLocal(request.local());
         evento.setClassificacaoEtaria(request.classificacaoEtaria());
+        evento.setTema(request.tema());
+        evento.setImagem(request.imagem());
 
         return toDetalheResponse(eventoRepository.save(evento));
     }
@@ -99,6 +103,8 @@ public class EventoService {
                 evento.getNome(),
                 evento.getDataHora(),
                 evento.getLocal(),
+                evento.getTema(),
+                evento.getImagem(),
                 evento.getClassificacaoEtaria(),
                 evento.getClassificacaoEtaria().getIdadeMinima(),
                 evento.getStatus(),
@@ -121,6 +127,8 @@ public class EventoService {
                 evento.getDescricao(),
                 evento.getDataHora(),
                 evento.getLocal(),
+                evento.getTema(),
+                evento.getImagem(),
                 evento.getClassificacaoEtaria(),
                 evento.getClassificacaoEtaria().getIdadeMinima(),
                 evento.getStatus(),
