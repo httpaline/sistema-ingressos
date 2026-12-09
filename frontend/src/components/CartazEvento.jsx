@@ -3,7 +3,7 @@ import Gravura from './Gravura'
 import { formatarClassificacao, formatarData, formatarHora, formatarPreco, temaEscolhido } from '../utils/formatar'
 
 // Cartaz em forma de selo, usado na vitrine e na agenda (estilos em Eventos.css)
-function CartazEvento({ evento }) {
+function CartazEvento({ evento, limiteAtingido = false }) {
   const indisponivel = evento.esgotado || !evento.vendasAbertas
 
   return (
@@ -37,7 +37,13 @@ function CartazEvento({ evento }) {
         </dl>
 
         <p className="cartaz-rodape mono">
-          {evento.esgotado ? 'Lotação esgotada.' : !evento.vendasAbertas ? 'Vendas encerradas.' : 'Admite uma entrada por ingresso.'}
+          {evento.esgotado
+            ? 'Lotação esgotada.'
+            : !evento.vendasAbertas
+              ? 'Vendas encerradas.'
+              : limiteAtingido
+                ? 'Você já garantiu seus 4 ingressos.'
+                : 'Admite uma entrada por ingresso.'}
         </p>
 
         {indisponivel && (

@@ -6,6 +6,7 @@ import { buscarEventoPorId } from '../services/eventos'
 import { eventosExemplo } from '../data/eventosExemplo'
 import { criarPedido } from '../services/pedidos'
 import { LIMITE_POR_EVENTO, adicionarAoCarrinho, quantidadeDoEvento } from '../services/carrinho'
+import { useJaComprados } from '../hooks/useJaComprados'
 import {
   diaEMes,
   formatarClassificacao,
@@ -28,6 +29,7 @@ function EventoDetalhes() {
   const [reservando, setReservando] = useState(false)
   const [erroCompra, setErroCompra] = useState('')
   const [avisoCarrinho, setAvisoCarrinho] = useState('')
+  const jaComprados = useJaComprados()
 
   useEffect(() => {
     async function carregar() {
@@ -64,15 +66,18 @@ function EventoDetalhes() {
   }
 
   const setor = evento.setores.find((s) => s.id === setorId)
-  // Limite de 4 por evento, contando o que já está no carrinho
+  // Limite de 4 por pessoa no evento: conta o que já comprou e o que está no carrinho
   const noCarrinho = quantidadeDoEvento(evento.id)
-  const maximo = Math.min(LIMITE_POR_EVENTO - noCarrinho, setor?.disponivel ?? 0)
+  const comprados = jaComprados[evento.id] || 0
+  const restante = Math.max(0, LIMITE_POR_EVENTO - comprados - noCarrinho)
+  const limiteAtingido = restante === 0
+  const maximo = Math.min(restante, setor?.disponivel ?? 0)
   const total = setor ? setor.preco * quantidade : 0
   const { dia, mes } = diaEMes(evento.dataHora)
 
   function colocarNoCarrinho() {
     if (quantidade > maximo) {
-      setErroCompra(`O limite é de ${LIMITE_POR_EVENTO} ingressos por evento, somando o carrinho.`)
+      setErroCompra(`Você pode adicionar mais ${restante} ingresso(s) deste evento.`)
       return
     }
     adicionarAoCarrinho(evento, setor, quantidade)
@@ -147,7 +152,7 @@ function EventoDetalhes() {
                     role="radio"
                     aria-checked={ativo}
                     key={s.id}
-                    disabled={esgotado || !evento.vendasAbertas}
+                    disabled={esgotado || !evento.vendasAbertas || limiteAtingido}
                     className={`setor recorte ${tomPorPosicao(i)} ${ativo ? 'setor-ativo' : ''}`}
                     onClick={() => {
                       setSetorId(s.id)
@@ -177,7 +182,9 @@ function EventoDetalhes() {
                 <button type="button" onClick={() => setQuantidade((q) => q + 1)} disabled={!setor || quantidade >= maximo} aria-label="Mais um">+</button>
               </div>
               <small className="mono">
-                máx. {LIMITE_POR_EVENTO} por evento{noCarrinho > 0 && ` · ${noCarrinho} no carrinho`}
+                máx. {LIMITE_POR_EVENTO} por pessoa
+                {comprados > 0 && ` · ${comprados} já comprado(s)`}
+                {noCarrinho > 0 && ` · ${noCarrinho} no carrinho`}
               </small>
             </div>
 
@@ -196,6 +203,14 @@ function EventoDetalhes() {
             {avisoCarrinho && (
               <p className="mensagem-sucesso" role="status">
                 {avisoCarrinho} <Link to="/carrinho">Ver carrinho →</Link>
+              </p>
+            )}
+
+            {limiteAtingido && evento.vendasAbertas && (
+              <p className="detalhe-limite" role="status">
+                {comprados >= LIMITE_POR_EVENTO
+                  ? <>Você já garantiu {comprados} ingressos para este evento, o limite por pessoa. <Link to="/meus-pedidos">Ver meus ingressos →</Link></>
+                  : <>Você já tem {comprados + noCarrinho} ingressos deste evento entre compras e carrinho, o limite por pessoa. <Link to="/carrinho">Ver carrinho →</Link></>}
               </p>
             )}
 

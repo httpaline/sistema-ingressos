@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Topo from '../components/Topo'
 import CartazEvento from '../components/CartazEvento'
+import { useJaComprados } from '../hooks/useJaComprados'
 import { buscarEventos } from '../services/eventos'
 import { eventosExemplo } from '../data/eventosExemplo'
 import './Eventos.css'
@@ -25,6 +26,7 @@ function diaDoEvento(evento) {
 function Agenda() {
   const [eventos, setEventos] = useState(eventosExemplo)
   const [aviso, setAviso] = useState('')
+  const jaComprados = useJaComprados()
   // Os filtros ficam no endereço, assim dá para compartilhar a busca
   const [filtros, setFiltros] = useSearchParams()
 
@@ -116,7 +118,7 @@ function Agenda() {
           ) : (
             <div className="cartazes-grade">
               {encontrados.map((evento) => (
-                <CartazEvento key={evento.id} evento={evento} />
+                <CartazEvento key={evento.id} evento={evento} limiteAtingido={(jaComprados[evento.id] || 0) >= 4} />
               ))}
             </div>
           )}

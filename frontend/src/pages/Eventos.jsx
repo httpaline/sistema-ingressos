@@ -4,6 +4,7 @@ import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
 import CodigoBarras from '../components/CodigoBarras'
 import CartazEvento from '../components/CartazEvento'
+import { useJaComprados } from '../hooks/useJaComprados'
 import { buscarEventos } from '../services/eventos'
 import { eventosExemplo } from '../data/eventosExemplo'
 import {
@@ -26,6 +27,7 @@ const PASSOS = [
 function Eventos() {
   const [eventos, setEventos] = useState(eventosExemplo)
   const [aviso, setAviso] = useState('')
+  const jaComprados = useJaComprados()
 
   useEffect(() => {
     async function carregar() {
@@ -65,7 +67,7 @@ function Eventos() {
 
           <div className="cartazes-grade">
             {eventos.slice(0, LIMITE_VITRINE).map((evento) => (
-              <CartazEvento key={evento.id} evento={evento} />
+              <CartazEvento key={evento.id} evento={evento} limiteAtingido={(jaComprados[evento.id] || 0) >= 4} />
             ))}
           </div>
 

@@ -271,3 +271,18 @@
   color: inherit;
   font-weight: 600;
 }
+
+/* Aviso de limite de 4 por pessoa já atingido */
+.detalhe-limite {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--ouro);
+  background: rgba(200, 160, 80, 0.1);
+  color: var(--texto-claro);
+  font-size: 15px;
+}
+
+.detalhe-limite a {
+  color: var(--ouro);
+  font-weight: 600;
+}
