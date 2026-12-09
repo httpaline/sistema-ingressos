@@ -142,11 +142,52 @@ class CicloPedidoTest extends TesteDeFluxo {
                 .andExpect(jsonPath("$.mensagem").value("Pedido expirado não pode ser pago"));
     }
 
+    // Compra e paga um ingresso; depois o evento "chega" para hoje, como na porta do show
+    private String ingressoDeEventoHoje() throws Exception {
+        String cliente = novaCliente();
+        Setor setor = novoSetor(10);
+        long pedido = comprarOk(cliente, setor, 1);
+        String codigo = corpo(pagar(cliente, pedido)).get("ingressos").get(0).get("codigo").asText();
+        var evento = eventoRepository.findById(setor.getEvento().getId()).orElseThrow();
+        evento.setDataHora(LocalDateTime.now());
+        eventoRepository.save(evento);
+        return codigo;
+    }
+
     @Test
-    void checkinRepetidoEhRecusado() throws Exception {
+    void consultaMostraSeOIngressoPodeEntrarSemMarcar() throws Exception {
+        String codigo = ingressoDeEventoHoje();
+        String portaria = portaria();
+
+        chamar(get("/checkin/" + codigo), portaria)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeEntrar").value(true))
+                .andExpect(jsonPath("$.situacao").value("PODE_ENTRAR"));
+        // Consultar não gasta o ingresso
+        chamar(post("/checkin/" + codigo), portaria)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensagem").value("Entrada liberada"));
+    }
+
+    @Test
+    void ingressoForaDaDataNaoEntra() throws Exception {
         String cliente = novaCliente();
         long pedido = comprarOk(cliente, novoSetor(10), 1);
         String codigo = corpo(pagar(cliente, pedido)).get("ingressos").get(0).get("codigo").asText();
+        String portaria = portaria();
+
+        chamar(get("/checkin/" + codigo), portaria)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.podeEntrar").value(false))
+                .andExpect(jsonPath("$.situacao").value("FORA_DA_DATA"));
+        chamar(post("/checkin/" + codigo), portaria)
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.containsString("só pode ser marcada no dia do evento")));
+    }
+
+    @Test
+    void checkinRepetidoEhRecusado() throws Exception {
+        String codigo = ingressoDeEventoHoje();
         String portaria = portaria();
 
         chamar(post("/checkin/" + codigo), portaria)

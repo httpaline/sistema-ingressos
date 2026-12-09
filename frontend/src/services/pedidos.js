@@ -46,6 +46,12 @@ async function recusarPedido(pedidoId) {
 
 // ---------- Portaria ----------
 
+// Portaria, passo 1: vê se o ingresso pode entrar, sem marcar
+async function consultarIngresso(codigo) {
+  return await requisicao(`/checkin/${encodeURIComponent(codigo.trim())}`)
+}
+
+// Portaria, passo 2: marca a entrada
 async function fazerCheckin(codigo) {
   return await requisicao(`/checkin/${encodeURIComponent(codigo.trim())}`, { method: 'POST' })
 }
@@ -68,6 +74,7 @@ export {
   buscarPedidosEmAnalise,
   aprovarPedido,
   recusarPedido,
+  consultarIngresso,
   fazerCheckin,
   perguntarAssistente,
 }
