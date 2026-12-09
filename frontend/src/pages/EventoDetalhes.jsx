@@ -4,6 +4,7 @@ import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
 import { buscarEventoPorId } from '../services/eventos'
 import { eventosExemplo } from '../data/eventosExemplo'
+import { criarPedido } from '../services/pedidos'
 import {
   diaEMes,
   formatarClassificacao,
@@ -23,6 +24,8 @@ function EventoDetalhes() {
   const [carregando, setCarregando] = useState(true)
   const [setorId, setSetorId] = useState(null)
   const [quantidade, setQuantidade] = useState(1)
+  const [reservando, setReservando] = useState(false)
+  const [erroCompra, setErroCompra] = useState('')
 
   useEffect(() => {
     async function carregar() {
@@ -63,13 +66,27 @@ function EventoDetalhes() {
   const total = setor ? setor.preco * quantidade : 0
   const { dia, mes } = diaEMes(evento.dataHora)
 
-  function continuar() {
-    const dadosCompra = { evento, setor, quantidade, total }
+  async function continuar() {
     if (!localStorage.getItem('token')) {
-      navigate('/login', { state: { origem: '/compra', dadosCompra } })
+      navigate('/login', { state: { origem: `/eventos/${evento.id}` } })
       return
     }
-    navigate('/compra', { state: dadosCompra })
+
+    // Cria o pedido na API: os lugares ficam reservados por 15 minutos.
+    setErroCompra('')
+    setReservando(true)
+    try {
+      const pedido = await criarPedido(evento, setor, quantidade)
+      navigate('/compra', { state: { pedido } })
+    } catch (error) {
+      setErroCompra(
+        error instanceof TypeError
+          ? 'Não conseguimos falar com o servidor. Tente de novo em instantes.'
+          : error.message
+      )
+    } finally {
+      setReservando(false)
+    }
   }
 
   return (
@@ -150,9 +167,11 @@ function EventoDetalhes() {
               <strong className="serif">{formatarPreco(total)}</strong>
             </div>
 
-            <button type="button" className="botao detalhe-botao" disabled={!setor || !evento.vendasAbertas} onClick={continuar}>
-              {setor ? 'Continuar para o pagamento' : 'Escolha um setor'}
+            <button type="button" className="botao detalhe-botao" disabled={!setor || !evento.vendasAbertas || reservando} onClick={continuar}>
+              {reservando ? 'Reservando seus lugares…' : setor ? 'Continuar para o pagamento' : 'Escolha um setor'}
             </button>
+
+            {erroCompra && <p className="mensagem-erro">{erroCompra}</p>}
 
             {!evento.vendasAbertas && <p className="mensagem-erro">As vendas deste evento estão encerradas.</p>}
           </section>

@@ -1,47 +1,12 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Topo from '../components/Topo'
 import Gravura from '../components/Gravura'
 import QrIlustrativo from '../components/QrIlustrativo'
 import CodigoBarras from '../components/CodigoBarras'
 import { diaEMes, formatarHora, formatarPreco, temaDoEvento } from '../utils/formatar'
+import { buscarMeusIngressos, meusPedidosLocais } from '../services/pedidos'
 import './MeusPedidos.css'
-
-// Exemplo até a Parte 4 entregar GET /pedidos/meus
-const pedidosExemplo = [
-  {
-    id: 1042,
-    status: 'PAGO',
-    evento: 'Festival de Música',
-    dataHora: '2026-12-20T21:00:00',
-    local: 'Belo Horizonte - MG',
-    setor: 'Pista',
-    quantidade: 2,
-    total: 179.8,
-    codigo: '7f3a-91c2',
-  },
-  {
-    id: 1051,
-    status: 'EM_ANALISE',
-    evento: 'Noite de Stand-up',
-    dataHora: '2026-12-22T20:00:00',
-    local: 'Contagem - MG',
-    setor: 'Mesa na frente',
-    quantidade: 4,
-    total: 360,
-    codigo: 'b210-44de',
-  },
-  {
-    id: 1007,
-    status: 'EXPIRADO',
-    evento: 'Peça Auto da Lua',
-    dataHora: '2026-12-27T19:00:00',
-    local: 'Nova Lima - MG',
-    setor: 'Balcão',
-    quantidade: 1,
-    total: 60,
-    codigo: 'c9e1-0a77',
-  },
-]
 
 const STATUS = {
   PAGO: { tom: 'tom-creme', texto: 'Ingresso válido', carimbo: null },
@@ -51,9 +16,69 @@ const STATUS = {
   CANCELADO: { tom: 'tom-vinho', texto: 'Pedido cancelado', carimbo: 'Cancelado' },
   REEMBOLSADO: { tom: 'tom-vinho', texto: 'Valor devolvido', carimbo: 'Reembolsado' },
   EXPIRADO: { tom: 'tom-vinho', texto: 'A reserva expirou', carimbo: 'Expirado' },
+  USADO: { tom: 'tom-creme', texto: 'Ingresso já utilizado', carimbo: 'Utilizado' },
+}
+
+// Um pedido pago vira um bilhete por ingresso (cada um com seu código);
+// os demais aparecem como um bilhete só, com o status do pedido.
+function bilhetesDoPedido(pedido) {
+  const base = {
+    pedidoId: pedido.id,
+    status: pedido.status,
+    evento: pedido.evento.nome,
+    dataHora: pedido.evento.dataHora,
+    local: pedido.evento.local,
+    setor: pedido.setor.nome,
+  }
+
+  if (pedido.status === 'PAGO') {
+    return pedido.ingressos.map((ingresso) => ({
+      ...base,
+      chave: ingresso.codigo,
+      codigo: ingresso.codigo,
+      quantidade: 1,
+      total: pedido.setor.preco,
+      status: ingresso.usado ? 'USADO' : 'PAGO',
+    }))
+  }
+
+  return [{
+    ...base,
+    chave: `pedido-${pedido.id}`,
+    codigo: String(pedido.id),
+    quantidade: pedido.quantidade,
+    total: pedido.total,
+  }]
 }
 
 function MeusPedidos() {
+  const [bilhetes, setBilhetes] = useState(() => meusPedidosLocais().flatMap(bilhetesDoPedido))
+
+  // Junta os ingressos pagos que a API já conhece (quando a Parte 4 entrar).
+  useEffect(() => {
+    buscarMeusIngressos()
+      .then((daApi) => {
+        const locais = meusPedidosLocais().flatMap(bilhetesDoPedido)
+        const codigos = new Set(locais.map((b) => b.codigo))
+        const novos = (daApi || [])
+          .filter((i) => !codigos.has(String(i.codigo)))
+          .map((i) => ({
+            chave: String(i.codigo),
+            codigo: String(i.codigo),
+            pedidoId: null,
+            status: i.usado ? 'USADO' : 'PAGO',
+            evento: i.evento.nome,
+            dataHora: i.evento.dataHora,
+            local: i.evento.local,
+            setor: i.setor,
+            quantidade: 1,
+            total: i.valorPago,
+          }))
+        setBilhetes([...locais, ...novos])
+      })
+      .catch(() => {})
+  }, [])
+
   return (
     <div className="pagina">
       <Topo />
@@ -65,8 +90,11 @@ function MeusPedidos() {
         </header>
 
         <div className="pedidos-lista">
-          {pedidosExemplo.map((pedido) => (
-            <IngressoPedido key={pedido.id} pedido={pedido} />
+          {bilhetes.length === 0 && (
+            <p className="mono">Você ainda não tem ingressos. Que tal escolher uma noite?</p>
+          )}
+          {bilhetes.map((bilhete) => (
+            <IngressoPedido key={bilhete.chave} pedido={bilhete} />
           ))}
         </div>
 
@@ -89,7 +117,9 @@ function IngressoPedido({ pedido }) {
         ) : (
           <CodigoBarras codigo={pedido.codigo} largura={28} altura={110} />
         )}
-        <span className="bilhete-codigo mono">#{pedido.id}</span>
+        <span className="bilhete-codigo mono">
+          {valido || !pedido.pedidoId ? pedido.codigo.slice(0, 8).toUpperCase() : `#${pedido.pedidoId}`}
+        </span>
       </div>
 
       <div className="bilhete-corpo">

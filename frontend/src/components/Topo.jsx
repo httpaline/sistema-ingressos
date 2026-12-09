@@ -27,6 +27,7 @@ function Topo() {
     localStorage.removeItem('token')
     localStorage.removeItem('nome')
     localStorage.removeItem('perfil')
+    localStorage.removeItem('email')
     navigate('/')
   }
 

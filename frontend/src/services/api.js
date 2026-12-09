@@ -18,12 +18,14 @@ async function requisicao(url, options = {}) {
     headers,
   })
 
-  const dados = await resposta.json()
+  const texto = await resposta.text()
+  const dados = texto ? JSON.parse(texto) : null
 
   if (resposta.status === 401) {
     localStorage.removeItem('token')
     localStorage.removeItem('nome')
     localStorage.removeItem('perfil')
+    localStorage.removeItem('email')
 
     window.location.href = '/login'
 
@@ -31,7 +33,7 @@ async function requisicao(url, options = {}) {
   }
 
   if (!resposta.ok) {
-    throw new Error(dados.mensagem || 'Erro ao realizar requisição')
+    throw new Error(dados?.mensagem || 'Erro ao realizar requisição')
   }
 
   return dados

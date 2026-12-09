@@ -10,6 +10,7 @@ async function fazerLogin(email, senha) {
   localStorage.setItem('token', dados.token)
   localStorage.setItem('nome', dados.nome)
   localStorage.setItem('perfil', dados.perfil)
+  localStorage.setItem('email', email.trim().toLowerCase())
 
   return dados
 }

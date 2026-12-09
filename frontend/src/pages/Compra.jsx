@@ -2,32 +2,34 @@ import { useEffect, useState } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import ElasBankLogo from '../components/ElasBankLogo'
 import { formatarPreco } from '../utils/formatar'
+import { atualizarStatus } from '../services/pedidos'
 import './Compra.css'
 
-// RN12: o pedido expira em 15 minutos se não for pago
-const TEMPO_LIMITE = 15 * 60
+// RN12: o pedido expira em 15 minutos se não for pago.
+// O prazo vem da API (dataExpiracao do pedido criado).
+function segundosAte(data) {
+  return Math.max(0, Math.round((new Date(data) - new Date()) / 1000))
+}
 
 function Compra() {
   const location = useLocation()
-  const compra = location.state
+  const compra = location.state?.pedido
 
   const [forma, setForma] = useState('PIX')
-  const [etapa, setEtapa] = useState('pagamento') // pagamento | processando | aprovado | expirado
-  const [segundos, setSegundos] = useState(TEMPO_LIMITE)
+  const [etapa, setEtapa] = useState(() =>
+    compra && segundosAte(compra.dataExpiracao) === 0 ? 'expirado' : 'pagamento'
+  ) // pagamento | processando | aprovado | expirado
+  const [segundos, setSegundos] = useState(() => (compra ? segundosAte(compra.dataExpiracao) : 0))
 
   useEffect(() => {
-    if (etapa !== 'pagamento') return
+    if (etapa !== 'pagamento' || !compra) return
     const timer = setInterval(() => {
-      setSegundos((s) => {
-        if (s <= 1) {
-          setEtapa('expirado')
-          return 0
-        }
-        return s - 1
-      })
+      const restante = segundosAte(compra.dataExpiracao)
+      setSegundos(restante)
+      if (restante === 0) setEtapa('expirado')
     }, 1000)
     return () => clearInterval(timer)
-  }, [etapa])
+  }, [etapa, compra])
 
   if (!compra) {
     return (
@@ -41,10 +43,14 @@ function Compra() {
   }
 
   function pagar() {
-    // Simulado. Depois entra POST /pedidos/{id}/pagar (Parte 4):
-    // se o antifraude marcar alto risco, a resposta vem EM_ANALISE em vez de PAGO.
+    // O pedido já existe na API (POST /pedidos). O pagamento ainda é simulado:
+    // depois entra POST /pedidos/{id}/pagar (Parte 4), e se o antifraude
+    // marcar alto risco a resposta vem EM_ANALISE em vez de PAGO.
     setEtapa('processando')
-    setTimeout(() => setEtapa('aprovado'), 1400)
+    setTimeout(() => {
+      atualizarStatus(compra.id, 'PAGO')
+      setEtapa('aprovado')
+    }, 1400)
   }
 
   const minutos = String(Math.floor(segundos / 60)).padStart(2, '0')
@@ -83,7 +89,7 @@ function Compra() {
           <>
             <div className="eb-cabecalho">
               <div>
-                <span className="eb-rotulo">Celebra · você está pagando</span>
+                <span className="eb-rotulo">Celebra · pedido #{compra.id}</span>
                 <h1>{formatarPreco(compra.total)}</h1>
               </div>
               <div className={`eb-timer ${segundos < 120 ? 'eb-timer-alerta' : ''}`}>
