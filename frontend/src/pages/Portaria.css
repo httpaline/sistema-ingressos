@@ -79,3 +79,8 @@
   font-size: 14px;
   color: #777;
 }
+
+.portaria-resultado.utilizado {
+  background: #fef3c7;
+  color: #92400e;
+}

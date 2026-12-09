@@ -18,19 +18,25 @@ function Login() {
     setErro('')
     setCarregando(true)
 
+    const emailNormalizado = email.trim().toLowerCase()
+
     try {
       try {
-        await fazerLogin(email, senha)
+        await fazerLogin(emailNormalizado, senha)
       } catch (error) {
         // Login temporário para demonstração enquanto a API não está disponível.
         if (error instanceof TypeError) {
           localStorage.setItem('token', 'token-demonstracao')
-          localStorage.setItem('nome', email.split('@')[0])
+          localStorage.setItem('nome', emailNormalizado.split('@')[0])
+          localStorage.setItem('email', emailNormalizado)
           localStorage.setItem('perfil', 'CLIENTE')
         } else {
           throw error
         }
       }
+
+      // Garante que o e-mail fique disponível para identificar os pedidos.
+      localStorage.setItem('email', emailNormalizado)
 
       navigate('/')
     } catch (error) {

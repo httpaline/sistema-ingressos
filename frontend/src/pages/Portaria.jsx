@@ -10,7 +10,9 @@ function Portaria() {
   function validarIngresso(event) {
     event.preventDefault()
 
-    if (!codigo.trim()) {
+    const codigoDigitado = codigo.trim().toUpperCase()
+
+    if (!codigoDigitado) {
       setResultado({
         tipo: 'erro',
         mensagem: 'Informe o código do ingresso.',
@@ -18,11 +20,16 @@ function Portaria() {
       return
     }
 
-    // Validação temporária para demonstração.
-    if (codigo.trim().toUpperCase() === 'INGRESSO123') {
+    // Validações temporárias para demonstração.
+    if (codigoDigitado === 'INGRESSO123') {
       setResultado({
         tipo: 'sucesso',
         mensagem: 'Ingresso válido! Entrada autorizada.',
+      })
+    } else if (codigoDigitado === 'INGRESSO456') {
+      setResultado({
+        tipo: 'utilizado',
+        mensagem: 'Este ingresso já foi utilizado. Entrada não autorizada.',
       })
     } else {
       setResultado({
@@ -61,13 +68,22 @@ function Portaria() {
         </form>
 
         {resultado && (
-          <div className={`portaria-resultado ${resultado.tipo}`}>
+          <div
+            className={`portaria-resultado ${resultado.tipo}`}
+            role="status"
+          >
             {resultado.mensagem}
           </div>
         )}
 
         <p className="portaria-ajuda">
-          Código de teste: <strong>INGRESSO123</strong>
+          Códigos de teste:
+          <br />
+          <strong>INGRESSO123</strong> — Válido
+          <br />
+          <strong>INGRESSO456</strong> — Já utilizado
+          <br />
+          Outros códigos — Inválidos
         </p>
       </section>
     </main>

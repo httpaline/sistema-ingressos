@@ -14,6 +14,104 @@ function Compra() {
 
   const [itens, setItens] = useState(() => buscarCarrinho())
 
+  function verificarDisponibilidade(item) {
+    const eventos = JSON.parse(
+      localStorage.getItem('eventosAdmin') || '[]'
+    )
+
+    const eventoAtual = eventos.find(
+      (evento) =>
+        String(evento.id) === String(item.evento.id)
+    )
+
+    if (!eventoAtual) {
+      return {
+        disponivel: false,
+        mensagem: 'Evento não encontrado.',
+      }
+    }
+
+    const dataEvento = new Date(eventoAtual.dataHora)
+    const agora = new Date()
+
+    if (isNaN(dataEvento.getTime())) {
+      return {
+        disponivel: false,
+        mensagem: 'Data do evento inválida.',
+      }
+    }
+
+    if (agora >= dataEvento) {
+      return {
+        disponivel: false,
+        mensagem: 'Este evento já foi encerrado.',
+      }
+    }
+
+    const encerramentoVendas = new Date(
+      dataEvento.getTime() - 2 * 60 * 60 * 1000
+    )
+
+    if (agora >= encerramentoVendas) {
+      return {
+        disponivel: false,
+        mensagem: 'As vendas encerraram 2 horas antes do evento.',
+      }
+    }
+
+    if (eventoAtual.vendasAbertas === false) {
+      return {
+        disponivel: false,
+        mensagem: 'O administrador encerrou as vendas.',
+      }
+    }
+
+    const setores = eventoAtual.setores || []
+
+    const setorAtual = setores.find(
+      (setor) => String(setor.id) === String(item.setor.id)
+    )
+
+    if (!setorAtual) {
+      return {
+        disponivel: false,
+        mensagem: 'Este setor não está mais disponível.',
+      }
+    }
+
+    const quantidadeDisponivel = Number(
+      setorAtual.disponiveis ?? setorAtual.disponivel ?? 0
+    )
+
+    if (quantidadeDisponivel <= 0) {
+      return {
+        disponivel: false,
+        mensagem: 'Os ingressos deste setor estão esgotados.',
+      }
+    }
+
+    if (quantidadeDisponivel < item.quantidade) {
+      return {
+        disponivel: false,
+        mensagem: `Restam apenas ${quantidadeDisponivel} ingresso(s) neste setor.`,
+      }
+    }
+
+    return {
+      disponivel: true,
+      mensagem: 'Ingressos disponíveis.',
+    }
+  }
+
+  const itensComStatus = itens.map((item) => ({
+    ...item,
+    disponibilidade: verificarDisponibilidade(item),
+  }))
+
+  const existeItemIndisponivel = itensComStatus.some(
+    (item) => !item.disponibilidade.disponivel
+  )
+
   const totalCompra = itens.reduce(
     (total, item) => total + item.total,
     0
@@ -45,7 +143,34 @@ function Compra() {
     setItens([])
   }
 
-  function irParaPagamento() {
+  function irParaFinalizacao() {
+    const itensAtualizados = itens.map((item) => ({
+      ...item,
+      disponibilidade: verificarDisponibilidade(item),
+    }))
+
+    const itemIndisponivel = itensAtualizados.find(
+      (item) => !item.disponibilidade.disponivel
+    )
+
+    if (itemIndisponivel) {
+      alert(
+        `Não foi possível continuar a compra: ${itemIndisponivel.disponibilidade.mensagem}`
+      )
+      return
+    }
+
+    const token = localStorage.getItem('token')
+
+    if (!token) {
+      navigate('/login', {
+        state: {
+          origem: '/compra',
+        },
+      })
+      return
+    }
+
     navigate('/pagamento', {
       state: {
         compra: itens,
@@ -55,7 +180,7 @@ function Compra() {
   }
 
   function formatarValor(valor) {
-    return valor.toFixed(2).replace('.', ',')
+    return Number(valor).toFixed(2).replace('.', ',')
   }
 
   if (itens.length === 0) {
@@ -87,7 +212,7 @@ function Compra() {
 
         <p>Confira os ingressos selecionados antes de continuar.</p>
 
-        {itens.map((item) => (
+        {itensComStatus.map((item) => (
           <div className="compra-resumo" key={item.itemId}>
             <h2>{item.evento.nome}</h2>
 
@@ -107,6 +232,12 @@ function Compra() {
             <h3>
               Subtotal: R$ {formatarValor(item.total)}
             </h3>
+
+            {!item.disponibilidade.disponivel && (
+              <p className="evento-mensagem-indisponivel">
+                {item.disponibilidade.mensagem}
+              </p>
+            )}
 
             <button
               type="button"
@@ -146,11 +277,18 @@ function Compra() {
           <button
             type="button"
             className="botao-comprar"
-            onClick={irParaPagamento}
+            onClick={irParaFinalizacao}
+            disabled={existeItemIndisponivel}
           >
-            Comprar
+            Continuar
           </button>
         </div>
+
+        {existeItemIndisponivel && (
+          <p className="evento-mensagem-indisponivel">
+            Remova os ingressos indisponíveis para continuar.
+          </p>
+        )}
 
         <Link to="/" className="compra-voltar">
           Voltar aos eventos

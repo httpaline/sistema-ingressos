@@ -25,11 +25,19 @@ function Admin() {
           </Link>
 
           <Link to="/admin/pedidos" className="admin-opcao">
+            <h2>Todos os pedidos</h2>
+            <p>
+              Consultar todas as compras realizadas e seus respectivos status.
+            </p>
+            <span>Visualizar pedidos →</span>
+          </Link>
+
+          <Link to="/admin/pedidos/analise" className="admin-opcao">
             <h2>Pedidos em análise</h2>
             <p>
               Analisar compras sinalizadas e aprovar ou recusar pedidos.
             </p>
-            <span>Visualizar pedidos →</span>
+            <span>Analisar pedidos →</span>
           </Link>
         </div>
       </section>
