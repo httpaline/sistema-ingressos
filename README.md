@@ -32,7 +32,7 @@ A cliente se cadastra, escolhe eventos na vitrine ou na agenda, junta ingressos 
 | Back-end | Java 21, Spring Boot 3.5, Spring Data JPA, Bean Validation, Lombok |
 | Segurança | Spring Security com JWT, senhas com BCrypt, perfis CLIENTE, ADMIN e PORTARIA |
 | Banco | MySQL 8.4 no Docker (ou H2 em memória para testar rápido) |
-| Inteligência artificial | Spring AI com Groq (Llama 3.3), memória de conversa e ferramentas (`@Tool`) |
+| Inteligência artificial | Spring AI com Groq (GPT-OSS 120B), memória de conversa e ferramentas (`@Tool`) |
 | Machine learning | Python, scikit-learn (Random Forest), FastAPI |
 | Front-end | React 19 com Vite |
 | Outros | Swagger (springdoc), QR code com ZXing |
@@ -113,7 +113,7 @@ copy .env.example .env
 | `DB_USER` / `DB_PASSWORD` | Usuário e senha do MySQL |
 | `JWT_SECRET` | Chave que assina os tokens. Use um texto longo e aleatório (32 caracteres ou mais) |
 | `GROQ_API_KEY` | Chave da Groq para a assistente. Sem ela a API sobe normal, só o chat não responde |
-| `GROQ_MODEL` | Opcional. Padrão: `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Opcional. Padrão: `openai/gpt-oss-120b` |
 
 O `.env` está no `.gitignore` e **nunca** deve ir para o GitHub.
 
