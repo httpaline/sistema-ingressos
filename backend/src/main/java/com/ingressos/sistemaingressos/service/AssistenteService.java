@@ -39,6 +39,12 @@ public class AssistenteService {
                     .call()
                     .content();
         } catch (RuntimeException e) {
+            // 429 = limite de tokens por minuto da Groq, mesmo depois das novas tentativas
+            if (String.valueOf(e.getMessage()).contains("429")) {
+                log.warn("Groq no limite de uso por minuto");
+                throw new NegocioException("Muitas perguntas seguidas. Espere alguns segundos e pergunte de novo",
+                        HttpStatus.TOO_MANY_REQUESTS);
+            }
             log.error("Erro ao falar com a Groq", e);
             throw new NegocioException("A assistente está indisponível no momento. Tente de novo em instantes",
                     HttpStatus.SERVICE_UNAVAILABLE);
