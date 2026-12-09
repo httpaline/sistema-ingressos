@@ -72,7 +72,11 @@ public class AuthService {
     private String nomeDe(Usuario usuario) {
         return clienteRepository.findByUsuario(usuario)
                 .map(Cliente::getNome)
-                .orElse(usuario.getPerfil() == Perfil.ADMIN ? "Administrador" : "Portaria");
+                .orElse(switch (usuario.getPerfil()) {
+                    case ADMIN -> "Administrador";
+                    case PORTARIA -> "Portaria";
+                    default -> "Cliente";
+                });
     }
 
     @Transactional(readOnly = true)
