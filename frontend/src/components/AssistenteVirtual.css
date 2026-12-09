@@ -1,0 +1,161 @@
+
+.assistente-container {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 9999;
+}
+
+.assistente-botao {
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background-color: #6c3ce9;
+  color: #ffffff;
+  font-size: 26px;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.assistente-janela {
+  position: absolute;
+  bottom: 75px;
+  right: 0;
+  width: 340px;
+  height: 450px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+}
+
+.assistente-header {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background-color: #6c3ce9;
+  color: #ffffff;
+}
+
+.assistente-header h3 {
+  margin: 0 0 4px;
+  color: #ffffff;
+}
+
+.assistente-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.assistente-header button {
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.assistente-mensagens {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+  background-color: #ffffff;
+}
+
+.mensagem {
+  max-width: 85%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mensagem-assistente {
+  align-self: flex-start;
+  background-color: #f0f0f5;
+  color: #333333;
+}
+
+.mensagem-usuario {
+  align-self: flex-end;
+  background-color: #6c3ce9;
+  color: #ffffff;
+}
+
+.assistente-form {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #dddddd;
+  background-color: #ffffff;
+}
+
+.assistente-form input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 40px;
+  padding: 10px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #333333;
+  box-sizing: border-box;
+}
+
+.assistente-form input::placeholder {
+  color: #777777;
+}
+
+.assistente-form input:focus {
+  outline: 2px solid #6c3ce9;
+  outline-offset: 1px;
+}
+
+.assistente-form button {
+  flex-shrink: 0;
+  height: 40px;
+  min-width: 75px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background-color: #6c3ce9;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistente-form button:hover {
+  background-color: #572bc4;
+}
+
+@media (max-width: 450px) {
+  .assistente-container {
+    right: 15px;
+    bottom: 15px;
+  }
+
+  .assistente-janela {
+    position: fixed;
+    right: 10px;
+    bottom: 85px;
+    width: calc(100vw - 20px);
+    max-width: 340px;
+    height: 430px;
+  }
+}

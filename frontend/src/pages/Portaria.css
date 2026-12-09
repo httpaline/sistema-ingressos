@@ -1,0 +1,86 @@
+
+.portaria-container {
+  min-height: 100vh;
+  padding: 30px;
+  background: #f5f6fa;
+}
+
+.portaria-card {
+  max-width: 650px;
+  margin: 60px auto;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.portaria-card h1 {
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.portaria-card > p {
+  color: #666;
+  margin-bottom: 25px;
+}
+
+.portaria-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.portaria-card label {
+  font-weight: 600;
+  color: #333;
+}
+
+.portaria-card input {
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.portaria-card button {
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portaria-card button:hover {
+  background: #1d4ed8;
+}
+
+.portaria-resultado {
+  margin-top: 22px;
+  padding: 15px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.portaria-resultado.sucesso {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.portaria-resultado.erro {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.portaria-ajuda {
+  margin-top: 25px;
+  font-size: 14px;
+  color: #777;
+}
+
+.portaria-resultado.utilizado {
+  background: #fef3c7;
+  color: #92400e;
+}

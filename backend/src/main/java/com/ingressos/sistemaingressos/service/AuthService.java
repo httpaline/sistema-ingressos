@@ -1,37 +1,43 @@
 package com.ingressos.sistemaingressos.service;
 
 import com.ingressos.sistemaingressos.dto.AuthResponse;
+import com.ingressos.sistemaingressos.dto.LoginRequest;
+import com.ingressos.sistemaingressos.dto.MeResponse;
 import com.ingressos.sistemaingressos.dto.RegistroRequest;
+import com.ingressos.sistemaingressos.exception.CadastroDuplicadoException;
+import com.ingressos.sistemaingressos.exception.CredenciaisInvalidasException;
 import com.ingressos.sistemaingressos.model.Cliente;
 import com.ingressos.sistemaingressos.model.Usuario;
 import com.ingressos.sistemaingressos.model.enums.Perfil;
 import com.ingressos.sistemaingressos.repository.ClienteRepository;
 import com.ingressos.sistemaingressos.repository.UsuarioRepository;
-import jakarta.transaction.Transactional;
+import com.ingressos.sistemaingressos.security.JwtService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+@RequiredArgsConstructor
+@Service
 public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final ClienteRepository clienteRepository;
     private final PasswordEncoder passwordEncoder;
-
-    public AuthService(UsuarioRepository usuarioRepository, ClienteRepository clienteRepository, PasswordEncoder passwordEncoder) {
-        this.usuarioRepository = usuarioRepository;
-        this.clienteRepository = clienteRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+    private final JwtService jwtService;
+    private final UsuarioLogadoService usuarioLogadoService;
 
     @Transactional
     public AuthResponse registrar(RegistroRequest registroRequest){
         String email = registroRequest.email().trim().toLowerCase();
 
         if (usuarioRepository.existsByEmail(email)) {
-            throw new IllegalStateException("E-mail já cadastrado");
-            // criar na pasta exception depois
+            throw new CadastroDuplicadoException("E-mail já cadastrado");
         }
         if (clienteRepository.existsByCpf(registroRequest.cpf())) {
-            throw new IllegalStateException("CPF já cadastrado");
+            throw new CadastroDuplicadoException("CPF já cadastrado");
         }
 
         Usuario usuario = new Usuario();
@@ -49,7 +55,39 @@ public class AuthService {
         cliente.setDataNascimento(registroRequest.dataNascimento());
         clienteRepository.save(cliente);
 
-        // gerar o token com o JwtService depois
-        return new AuthResponse(null, cliente.getNome(), usuario.getPerfil());
+        return new AuthResponse(jwtService.gerarToken(usuario), cliente.getNome(), usuario.getPerfil());
     }
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest req) {
+        Usuario usuario = usuarioRepository.findByEmail(req.email().trim().toLowerCase())
+                .filter(Usuario::isAtivo)
+                .filter(u -> passwordEncoder.matches(req.senha(), u.getSenha()))
+                .orElseThrow(CredenciaisInvalidasException::new);
+
+        return new AuthResponse(jwtService.gerarToken(usuario), nomeDe(usuario), usuario.getPerfil());
+    }
+
+    //procura o cliente desse usuario, se achou pega o nome, se não usa fallback
+    private String nomeDe(Usuario usuario) {
+        return clienteRepository.findByUsuario(usuario)
+                .map(Cliente::getNome)
+                .orElse(usuario.getPerfil() == Perfil.ADMIN ? "Administrador" : "Portaria");
+    }
+
+    @Transactional(readOnly = true)
+    public MeResponse me() {
+        Usuario usuario = usuarioLogadoService.usuarioAtual();
+        Optional<Cliente> cliente = clienteRepository.findByUsuario(usuario);
+
+        return new MeResponse(
+                usuario.getId(),
+                nomeDe(usuario),
+                usuario.getEmail(),
+                usuario.getPerfil(),
+                cliente.map(Cliente::getCpf).orElse(null),
+                cliente.map(Cliente::getDataNascimento).orElse(null)
+        );
+    }
+
 }
