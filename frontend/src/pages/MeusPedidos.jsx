@@ -6,6 +6,7 @@ import QrIngresso from '../components/QrIngresso'
 import CodigoBarras from '../components/CodigoBarras'
 import { diaEMes, formatarHora, formatarPreco, temaDoEvento } from '../utils/formatar'
 import { buscarMeusPedidos, cancelarPedido } from '../services/pedidos'
+import { baixarIngressoPdf } from '../utils/ingressoPdf'
 import './MeusPedidos.css'
 
 const STATUS = {
@@ -176,6 +177,20 @@ function IngressoPedido({ pedido }) {
   const info = STATUS[pedido.status] || STATUS.CANCELADO
   const { dia, mes } = diaEMes(pedido.dataHora)
   const valido = pedido.status === 'PAGO'
+  const [baixando, setBaixando] = useState(false)
+  const [erroPdf, setErroPdf] = useState('')
+
+  async function baixar() {
+    setBaixando(true)
+    setErroPdf('')
+    try {
+      await baixarIngressoPdf(pedido)
+    } catch {
+      setErroPdf('Não foi possível gerar o PDF. Tente de novo.')
+    } finally {
+      setBaixando(false)
+    }
+  }
 
   return (
     <article className={`bilhete recorte ${info.tom} ${valido ? '' : 'bilhete-inativo'}`}>
@@ -206,6 +221,15 @@ function IngressoPedido({ pedido }) {
             Por segurança, algumas compras passam por uma conferência rápida. Seus lugares
             estão reservados e você recebe a confirmação aqui.
           </p>
+        )}
+
+        {valido && (
+          <div className="bilhete-acoes">
+            <button type="button" className="bilhete-baixar" onClick={baixar} disabled={baixando}>
+              {baixando ? 'Gerando PDF…' : '↓ Baixar PDF'}
+            </button>
+            {erroPdf && <span className="bilhete-erro" role="alert">{erroPdf}</span>}
+          </div>
         )}
       </div>
 

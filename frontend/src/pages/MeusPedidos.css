@@ -198,3 +198,39 @@
   padding: 4px;
   image-rendering: pixelated;
 }
+
+/* ---------- Baixar o ingresso em PDF ---------- */
+.bilhete-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.bilhete-baixar {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: inherit;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  cursor: pointer;
+}
+
+.bilhete-baixar:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.bilhete-baixar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.bilhete-erro {
+  font-size: 0.8rem;
+  color: var(--carimbo);
+}
