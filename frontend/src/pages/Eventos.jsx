@@ -13,6 +13,8 @@ function Eventos() {
         localStorage.getItem('eventosAdmin') || '[]'
       )
 
+      const agora = new Date()
+
       const eventosFormatados = dados.map((evento) => {
         const setores = evento.setores || []
 
@@ -25,11 +27,37 @@ function Eventos() {
         const esgotado = setores.length > 0 &&
           setores.every((setor) => Number(setor.disponiveis) <= 0)
 
+        const dataEvento = new Date(evento.dataHora)
+        const dataValida = !isNaN(dataEvento.getTime())
+
+        const eventoPassado =
+          dataValida && dataEvento < agora
+
+        // As vendas encerram 2 horas antes do evento.
+        const encerramentoVendas = new Date(
+          dataEvento.getTime() - 2 * 60 * 60 * 1000
+        )
+
+        const vendasEncerradasPorHorario =
+          dataValida && agora >= encerramentoVendas
+
+        const vendasAbertas = evento.vendasAbertas !== false
+
+        const indisponivel =
+          !dataValida ||
+          eventoPassado ||
+          vendasEncerradasPorHorario ||
+          esgotado ||
+          !vendasAbertas
+
         return {
           ...evento,
           menorPreco,
           esgotado,
-          vendasAbertas: evento.vendasAbertas !== false,
+          vendasAbertas,
+          eventoPassado,
+          vendasEncerradasPorHorario,
+          indisponivel,
         }
       })
 
@@ -53,6 +81,30 @@ function Eventos() {
     return idade === 0 ? 'L' : String(idade)
   }
 
+  function mensagemIndisponibilidade(evento) {
+    if (evento.eventoPassado) {
+      return 'Evento encerrado'
+    }
+
+    if (evento.esgotado) {
+      return 'Ingressos esgotados'
+    }
+
+    if (evento.vendasEncerradasPorHorario) {
+      return 'Vendas encerradas'
+    }
+
+    if (!evento.vendasAbertas) {
+      return 'Vendas encerradas'
+    }
+
+    if (evento.indisponivel) {
+      return 'Indisponível'
+    }
+
+    return 'Ingressos disponíveis'
+  }
+
   return (
     <main className="eventos-container">
       <Header />
@@ -65,7 +117,7 @@ function Eventos() {
       </section>
 
       <section className="lista-eventos">
-        <h2>Eventos disponíveis</h2>
+        <h2>Eventos</h2>
         <p>Escolha seu próximo momento especial.</p>
 
         {eventos.length === 0 ? (
@@ -82,7 +134,9 @@ function Eventos() {
               return (
                 <Link
                   to={`/eventos/${evento.id}`}
-                  className="evento-card"
+                  className={`evento-card ${
+                    evento.indisponivel ? 'evento-indisponivel' : ''
+                  }`}
                   key={evento.id}
                 >
                   <div className="evento-imagem">
@@ -120,13 +174,7 @@ function Eventos() {
                       </strong>
                     </div>
 
-                    {evento.esgotado && (
-                      <p>Ingressos esgotados</p>
-                    )}
-
-                    {!evento.esgotado && !evento.vendasAbertas && (
-                      <p>Vendas encerradas</p>
-                    )}
+                    <p>{mensagemIndisponibilidade(evento)}</p>
                   </div>
                 </Link>
               )

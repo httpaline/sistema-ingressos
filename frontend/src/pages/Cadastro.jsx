@@ -74,7 +74,7 @@ function Cadastro() {
       return
     }
 
-    if (new Date(dataNascimento) >= new Date()) {
+    if (!dataNascimento || new Date(dataNascimento) >= new Date()) {
       setErro('Informe uma data de nascimento válida.')
       return
     }
@@ -91,8 +91,8 @@ function Cadastro() {
 
       const usuarioExistente = usuarios.some(
         (usuario) =>
-          usuario.email.toLowerCase() === emailNormalizado ||
-          usuario.cpf.replace(/\D/g, '') === cpfLimpo
+          usuario.email?.trim().toLowerCase() === emailNormalizado ||
+          usuario.cpf?.replace(/\D/g, '') === cpfLimpo
       )
 
       if (usuarioExistente) {
@@ -102,7 +102,7 @@ function Cadastro() {
 
       try {
         await fazerCadastro(
-          nome,
+          nome.trim(),
           emailNormalizado,
           senha,
           cpfLimpo,

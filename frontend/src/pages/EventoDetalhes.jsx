@@ -1,6 +1,11 @@
 
-import { useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import {
+  useParams,
+  Link,
+  useNavigate,
+  useLocation,
+} from 'react-router-dom'
 import './EventoDetalhes.css'
 import Header from '../components/Header'
 import { adicionarAoCarrinho } from '../services/carrinho'
@@ -8,9 +13,9 @@ import { adicionarAoCarrinho } from '../services/carrinho'
 function EventoDetalhes() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
 
-  // Busca o evento cadastrado pelo administrador
-  const [evento] = useState(() => {
+  function carregarEvento() {
     const eventos = JSON.parse(
       localStorage.getItem('eventosAdmin') || '[]'
     )
@@ -20,6 +25,21 @@ function EventoDetalhes() {
     )
 
     if (!encontrado) return null
+
+    const dataEvento = new Date(encontrado.dataHora)
+    const agora = new Date()
+
+    const dataValida = !isNaN(dataEvento.getTime())
+
+    const eventoPassado =
+      dataValida && dataEvento < agora
+
+    const encerramentoVendas = new Date(
+      dataEvento.getTime() - 2 * 60 * 60 * 1000
+    )
+
+    const vendasEncerradasPorHorario =
+      dataValida && agora >= encerramentoVendas
 
     return {
       ...encontrado,
@@ -31,15 +51,42 @@ function EventoDetalhes() {
         ),
       })),
       vendasAbertas: encontrado.vendasAbertas !== false,
+      eventoPassado,
+      vendasEncerradasPorHorario,
+      dataValida,
     }
-  })
+  }
 
+  const [evento, setEvento] = useState(carregarEvento)
   const [quantidades, setQuantidades] = useState({})
+
+  // Atualiza os dados do evento quando a página é aberta novamente.
+  useEffect(() => {
+    setEvento(carregarEvento())
+    setQuantidades({})
+  }, [id, location.key])
+
+  // Atualiza quando outra página altera o localStorage nesta aba
+  // ou quando outra aba do navegador altera o estoque.
+  useEffect(() => {
+    function atualizarEstoque() {
+      setEvento(carregarEvento())
+    }
+
+    window.addEventListener('focus', atualizarEstoque)
+    window.addEventListener('storage', atualizarEstoque)
+
+    return () => {
+      window.removeEventListener('focus', atualizarEstoque)
+      window.removeEventListener('storage', atualizarEstoque)
+    }
+  }, [id])
 
   if (!evento) {
     return (
       <main className="detalhes-container">
         <Header pagina="detalhes" />
+
         <section className="detalhes-card">
           <h2>Evento não encontrado.</h2>
           <Link to="/">Voltar aos eventos</Link>
@@ -47,6 +94,69 @@ function EventoDetalhes() {
       </main>
     )
   }
+
+  const esgotado =
+    evento.setores.length > 0 &&
+    evento.setores.every((setor) => setor.disponiveis <= 0)
+
+  const indisponivel =
+    !evento.dataValida ||
+    evento.eventoPassado ||
+    evento.vendasEncerradasPorHorario ||
+    !evento.vendasAbertas ||
+    esgotado
+
+  const emailUsuario = (
+    localStorage.getItem('email') || ''
+  ).toLowerCase()
+
+  const pedidos = JSON.parse(
+    localStorage.getItem('pedidos') || '[]'
+  )
+
+  // Conta os ingressos dos pedidos em análise ou pagos.
+  const quantidadeJaComprada = pedidos
+    .filter(
+      (pedido) =>
+        pedido.usuarioEmail?.toLowerCase() === emailUsuario &&
+        ['EM_ANALISE', 'PAGO'].includes(pedido.status)
+    )
+    .reduce((total, pedido) => {
+      const quantidadeDoEvento = (pedido.itens || [])
+        .filter(
+          (item) =>
+            String(item.evento?.id) === String(evento.id)
+        )
+        .reduce(
+          (soma, item) => soma + Number(item.quantidade || 0),
+          0
+        )
+
+      return total + quantidadeDoEvento
+    }, 0)
+
+  // Conta os ingressos deste evento que já estão no carrinho.
+  const carrinhoAtual = JSON.parse(
+    localStorage.getItem('carrinho') || '[]'
+  )
+
+  const quantidadeNoCarrinho = carrinhoAtual
+    .filter(
+      (item) =>
+        String(item.evento?.id) === String(evento.id)
+    )
+    .reduce(
+      (total, item) => total + Number(item.quantidade || 0),
+      0
+    )
+
+  const quantidadeJaPossui =
+    quantidadeJaComprada + quantidadeNoCarrinho
+
+  const limiteRestante = Math.max(
+    0,
+    4 - quantidadeJaPossui
+  )
 
   function formatarData(data) {
     return new Date(data).toLocaleString('pt-BR', {
@@ -58,6 +168,56 @@ function EventoDetalhes() {
     })
   }
 
+  // Recupera a data de nascimento do usuário.
+  function obterDataNascimento() {
+    const dataSalva = localStorage.getItem('dataNascimento')
+
+    if (dataSalva) {
+      return dataSalva
+    }
+
+    const usuarios = JSON.parse(
+      localStorage.getItem('usuarios') || '[]'
+    )
+
+    const usuario = usuarios.find(
+      (item) =>
+        item.email?.toLowerCase() === emailUsuario
+    )
+
+    return usuario?.dataNascimento || null
+  }
+
+  // Calcula a idade considerando se já fez aniversário.
+  function calcularIdade(dataNascimento) {
+    if (!dataNascimento) return null
+
+    const nascimento = new Date(`${dataNascimento}T00:00:00`)
+    const hoje = new Date()
+
+    if (
+      isNaN(nascimento.getTime()) ||
+      nascimento > hoje
+    ) {
+      return null
+    }
+
+    let idade = hoje.getFullYear() - nascimento.getFullYear()
+
+    const aindaNaoFezAniversario =
+      hoje.getMonth() < nascimento.getMonth() ||
+      (
+        hoje.getMonth() === nascimento.getMonth() &&
+        hoje.getDate() < nascimento.getDate()
+      )
+
+    if (aindaNaoFezAniversario) {
+      idade--
+    }
+
+    return idade
+  }
+
   const totalIngressosSelecionados = Object.values(quantidades)
     .reduce((total, quantidade) => total + quantidade, 0)
 
@@ -67,13 +227,17 @@ function EventoDetalhes() {
   }, 0)
 
   function atualizarQuantidade(setor, novaQuantidade) {
+    if (indisponivel) return
+
     const quantidadeAtual = quantidades[setor.id] || 0
 
     const totalSemEsteSetor =
       totalIngressosSelecionados - quantidadeAtual
 
-    if (totalSemEsteSetor + novaQuantidade > 4) {
-      alert('Você pode selecionar no máximo 4 ingressos por evento.')
+    if (totalSemEsteSetor + novaQuantidade > limiteRestante) {
+      alert(
+        `Você já possui ${quantidadeJaPossui} ingresso(s) deste evento entre compras e carrinho. Você pode adicionar mais ${limiteRestante}. O limite é de 4 ingressos por evento.`
+      )
       return
     }
 
@@ -84,6 +248,33 @@ function EventoDetalhes() {
   }
 
   function continuarCompra() {
+    if (indisponivel) {
+      alert('Este evento não está mais disponível para compra.')
+      return
+    }
+
+    // Verifica a idade mínima do evento.
+    const idadeMinima = Number(evento.idadeMinima || 0)
+
+    if (idadeMinima > 0) {
+      const dataNascimento = obterDataNascimento()
+      const idadeUsuario = calcularIdade(dataNascimento)
+
+      if (idadeUsuario === null) {
+        alert(
+          'Não foi possível verificar sua idade. Atualize seus dados cadastrais antes de comprar.'
+        )
+        return
+      }
+
+      if (idadeUsuario < idadeMinima) {
+        alert(
+          `Este evento permite a entrada apenas de pessoas com ${idadeMinima} anos ou mais. Sua idade atual é ${idadeUsuario} anos.`
+        )
+        return
+      }
+    }
+
     const setoresSelecionados = evento.setores.filter(
       (setor) => (quantidades[setor.id] || 0) > 0
     )
@@ -93,19 +284,94 @@ function EventoDetalhes() {
       return
     }
 
-    const carrinhoAtual = JSON.parse(
+    // Consulta novamente os pedidos e o carrinho antes de adicionar.
+    const emailAtual = (
+      localStorage.getItem('email') || ''
+    ).toLowerCase()
+
+    const pedidosAtuais = JSON.parse(
+      localStorage.getItem('pedidos') || '[]'
+    )
+
+    const quantidadeCompradaAtual = pedidosAtuais
+      .filter(
+        (pedido) =>
+          pedido.usuarioEmail?.toLowerCase() === emailAtual &&
+          ['EM_ANALISE', 'PAGO'].includes(pedido.status)
+      )
+      .reduce((total, pedido) => {
+        const quantidadeDoEvento = (pedido.itens || [])
+          .filter(
+            (item) =>
+              String(item.evento?.id) === String(evento.id)
+          )
+          .reduce(
+            (soma, item) => soma + Number(item.quantidade || 0),
+            0
+          )
+
+        return total + quantidadeDoEvento
+      }, 0)
+
+    const carrinhoAtualizado = JSON.parse(
       localStorage.getItem('carrinho') || '[]'
     )
 
-    const quantidadeNoCarrinho = carrinhoAtual
-      .filter((item) => item.evento?.id === evento.id)
-      .reduce((total, item) => total + item.quantidade, 0)
+    const quantidadeNoCarrinhoAtual = carrinhoAtualizado
+      .filter(
+        (item) =>
+          String(item.evento?.id) === String(evento.id)
+      )
+      .reduce(
+        (total, item) => total + Number(item.quantidade || 0),
+        0
+      )
 
-    if (quantidadeNoCarrinho + totalIngressosSelecionados > 4) {
+    const quantidadeTotal =
+      quantidadeCompradaAtual +
+      quantidadeNoCarrinhoAtual +
+      totalIngressosSelecionados
+
+    if (quantidadeTotal > 4) {
       alert(
-        `Você já possui ${quantidadeNoCarrinho} ingresso(s) deste evento no carrinho. O limite é de 4 ingressos por evento.`
+        `Você já possui ${quantidadeCompradaAtual + quantidadeNoCarrinhoAtual} ingresso(s) deste evento entre compras e carrinho. O limite é de 4 ingressos por evento.`
       )
       return
+    }
+
+    // Confere novamente o estoque atualizado antes de adicionar ao carrinho.
+    const eventosSalvos = JSON.parse(
+      localStorage.getItem('eventosAdmin') || '[]'
+    )
+
+    const eventoAtualizado = eventosSalvos.find(
+      (item) => String(item.id) === String(evento.id)
+    )
+
+    if (!eventoAtualizado) {
+      alert('Não foi possível localizar este evento.')
+      return
+    }
+
+    for (const setor of setoresSelecionados) {
+      const setorAtualizado = eventoAtualizado.setores?.find(
+        (item) => String(item.id) === String(setor.id)
+      )
+
+      const disponiveis = Number(
+        setorAtualizado?.disponiveis ??
+        setorAtualizado?.disponivel ??
+        0
+      )
+
+      if (!setorAtualizado || disponiveis < quantidades[setor.id]) {
+        alert(
+          `O estoque do setor ${setor.nome} foi alterado. Atualize a página e tente novamente.`
+        )
+
+        setEvento(carregarEvento())
+        return
+      }
     }
 
     setoresSelecionados.forEach((setor) => {
@@ -157,6 +423,20 @@ function EventoDetalhes() {
         <p>📅 {formatarData(evento.dataHora)}</p>
         <p>📍 {evento.local}</p>
 
+        {indisponivel && (
+          <p className="evento-mensagem-indisponivel">
+            {evento.eventoPassado
+              ? 'Este evento já foi encerrado.'
+              : evento.vendasEncerradasPorHorario
+                ? 'As vendas encerraram 2 horas antes do evento.'
+                : esgotado
+                  ? 'Os ingressos deste evento estão esgotados.'
+                  : !evento.dataValida
+                    ? 'A data deste evento é inválida.'
+                    : 'As vendas deste evento estão encerradas.'}
+          </p>
+        )}
+
         <h2>Escolha seus setores</h2>
 
         {evento.setores.length === 0 ? (
@@ -168,7 +448,9 @@ function EventoDetalhes() {
 
               const limiteDisponivel = Math.min(
                 setor.disponiveis,
-                4 - (totalIngressosSelecionados - quantidade)
+                limiteRestante - (
+                  totalIngressosSelecionados - quantidade
+                )
               )
 
               return (
@@ -199,8 +481,9 @@ function EventoDetalhes() {
                         )
                       }
                       disabled={
+                        indisponivel ||
                         setor.disponiveis <= 0 ||
-                        !evento.vendasAbertas
+                        limiteRestante <= 0
                       }
                     >
                       {Array.from(
@@ -221,7 +504,11 @@ function EventoDetalhes() {
 
         <div className="detalhes-total">
           <p>
-            Ingressos selecionados: {totalIngressosSelecionados}/4
+            Ingressos selecionados: {totalIngressosSelecionados}
+          </p>
+
+          <p>
+            Ingressos já comprados ou no carrinho: {quantidadeJaPossui}/4
           </p>
 
           <span>Valor total:</span>
@@ -235,16 +522,12 @@ function EventoDetalhes() {
           type="button"
           disabled={
             totalIngressosSelecionados === 0 ||
-            !evento.vendasAbertas
+            indisponivel
           }
           onClick={continuarCompra}
         >
           Adicionar ao carrinho
         </button>
-
-        {!evento.vendasAbertas && (
-          <p>As vendas estão encerradas.</p>
-        )}
       </section>
     </main>
   )
