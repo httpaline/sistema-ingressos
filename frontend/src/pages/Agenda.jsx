@@ -23,6 +23,8 @@ function diaDoEvento(evento) {
   return String(evento.dataHora).slice(0, 10)
 }
 
+const indisponivel = (evento) => (evento.esgotado || !evento.vendasAbertas ? 1 : 0)
+
 function Agenda() {
   const [eventos, setEventos] = useState(eventosExemplo)
   const [aviso, setAviso] = useState('')
@@ -56,7 +58,11 @@ function Agenda() {
     .filter((e) => !ate || diaDoEvento(e) <= ate)
     .filter((e) => classificacao === '' || String(e.idadeMinima) === classificacao)
     .filter((e) => !soDisponiveis || (e.vendasAbertas && !e.esgotado))
-    .sort((a, b) => String(a.dataHora).localeCompare(String(b.dataHora)))
+    // Encerrados e esgotados sempre por último; dentro de cada grupo, por data
+    .sort(
+      (a, b) =>
+        indisponivel(a) - indisponivel(b) || String(a.dataHora).localeCompare(String(b.dataHora))
+    )
 
   const temFiltro = de || ate || classificacao || soDisponiveis
 

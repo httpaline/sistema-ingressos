@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -31,8 +32,13 @@ public class EventoService {
                 .findByStatusAndDataHoraAfterOrderByDataHoraAsc(StatusEvento.ATIVO, LocalDateTime.now())
                 .stream()
                 .map(this::toResumoResponse)
+                .sorted(DISPONIVEIS_PRIMEIRO)
                 .toList();
     }
+
+    // Encerrados (RN03) e esgotados vão para o fim; dentro de cada grupo continua por data
+    private static final Comparator<EventoResumoResponse> DISPONIVEIS_PRIMEIRO =
+            Comparator.comparing(e -> e.esgotado() || !e.vendasAbertas());
 
     // Lista só os eventos que a pessoa tem idade para ver (RN13: idade na DATA DO EVENTO).
     // Sem data de nascimento (visitante, admin, portaria), mostra tudo.
@@ -46,6 +52,7 @@ public class EventoService {
                 .stream()
                 .filter(evento -> temIdadeParaEvento(dataNascimento, evento))
                 .map(this::toResumoResponse)
+                .sorted(DISPONIVEIS_PRIMEIRO)
                 .toList();
     }
 
