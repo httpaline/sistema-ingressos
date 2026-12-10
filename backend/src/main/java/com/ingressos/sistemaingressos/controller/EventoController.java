@@ -1,14 +1,17 @@
 package com.ingressos.sistemaingressos.controller;
 
 import com.ingressos.sistemaingressos.dto.*;
+import com.ingressos.sistemaingressos.model.Cliente;
 import com.ingressos.sistemaingressos.service.EventoService;
 import com.ingressos.sistemaingressos.service.SetorService;
+import com.ingressos.sistemaingressos.service.UsuarioLogadoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -18,10 +21,15 @@ public class EventoController {
 
     private final EventoService eventoService;
     private final SetorService setorService;
+    private final UsuarioLogadoService usuarioLogadoService;
 
+    // Cliente logada vê só os eventos compatíveis com a idade dela; visitante vê todos
     @GetMapping
     public ResponseEntity<List<EventoResumoResponse>> listar() {
-        return ResponseEntity.ok(eventoService.listarDisponiveis());
+        LocalDate dataNascimento = usuarioLogadoService.clienteLogadoOpcional()
+                .map(Cliente::getDataNascimento)
+                .orElse(null);
+        return ResponseEntity.ok(eventoService.listarDisponiveis(dataNascimento));
     }
 
     @GetMapping("/{id}")

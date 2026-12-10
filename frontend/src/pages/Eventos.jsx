@@ -51,7 +51,7 @@ function Eventos() {
         <section className="abertura">
           <p className="rotulo abertura-sobre">Bilheteria · temporada 2026/27</p>
           <h1 className="serif">
-            Toda noite merece <em>um ingresso</em> guardado na gaveta.
+            A noite começa <em>antes da fila</em>.
           </h1>
         </section>
 

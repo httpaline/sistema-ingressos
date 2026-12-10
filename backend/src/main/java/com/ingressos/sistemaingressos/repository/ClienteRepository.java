@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     boolean existsByCpf(String cpf);
     Optional<Cliente> findByUsuario(Usuario usuario);
+    Optional<Cliente> findByUsuarioEmail(String email);
 }

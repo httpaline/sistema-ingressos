@@ -7,6 +7,7 @@ import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +34,23 @@ class SegurancaTest extends TesteDeFluxo {
     @Test
     void clienteNaoFazCheckin() throws Exception {
         chamar(post("/checkin/qualquer"), novaCliente()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void visitanteConversaComACeleMasPortariaNao() throws Exception {
+        String pergunta = json.writeValueAsString(Map.of("mensagem", "oi", "conversaId", "visitante-123abc"));
+        // Sem chave da Groq no teste a resposta pode ser 503, mas nunca 401/403
+        chamar(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content(pergunta), null)
+                .andExpect(r -> assertThat(r.getResponse().getStatus()).isNotIn(401, 403));
+        chamar(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content(pergunta), portaria())
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void conversaIdInvalidoRecebe400() throws Exception {
+        String pergunta = json.writeValueAsString(Map.of("mensagem", "oi", "conversaId", "x"));
+        chamar(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content(pergunta), null)
+                .andExpect(status().isBadRequest());
     }
 
     @Test

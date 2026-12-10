@@ -5,9 +5,13 @@ import { buscarEventoPorId, buscarEventos } from '../services/eventos'
 import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
 import './ChatCelebra.css'
 
-const BOAS_VINDAS = {
-  autor: 'assistente',
-  texto: 'Oi! Sou a bilheteria da Celebra. Posso falar dos eventos, dos lugares disponíveis e dos seus ingressos.',
+function boasVindas(logada) {
+  return {
+    autor: 'assistente',
+    texto: logada
+      ? 'Oi, eu sou a Cele! A assistente virtual da bilheteria da Celebra. Posso te contar sobre os eventos, os lugares disponíveis e os seus ingressos.'
+      : 'Oi, eu sou a Cele! A assistente virtual da bilheteria da Celebra. Posso te contar sobre os eventos, os lugares disponíveis e como funciona a compra. Para ver seus ingressos, é só entrar na sua conta.',
+  }
 }
 
 function quando(dataHora) {
@@ -48,7 +52,7 @@ async function lugaresNoProximo() {
 const PERGUNTAS_COMUNS = [
   { pergunta: 'Quais eventos estão à venda?', buscar: listaDeEventos },
   { pergunta: 'Ainda tem lugar no próximo evento?', buscar: lugaresNoProximo },
-  { pergunta: 'Quais são os meus ingressos?' },
+  { pergunta: 'Quais são os meus ingressos?', soLogada: true },
   {
     pergunta: 'Quantos ingressos posso comprar?',
     resposta: 'Até **4 ingressos por evento** para cada pessoa, somando todos os seus pedidos daquele evento. Em eventos diferentes, o limite vale separado para cada um.',
@@ -79,33 +83,47 @@ function comNegrito(texto) {
 }
 
 // A conversa fica guardada na aba, para não sumir ao trocar de página.
-// A memória de verdade fica na API (por usuária).
-function lerConversa() {
-  return JSON.parse(sessionStorage.getItem('conversaCelebra') || 'null') || [BOAS_VINDAS]
+// A memória de verdade fica na API (por usuária ou por visitante).
+// Cada pessoa (e-mail ou visitante) tem a sua: ao entrar ou sair da conta, começa outra.
+function donoDaConversa() {
+  return localStorage.getItem('token') ? localStorage.getItem('email') || 'logada' : 'visitante'
+}
+
+function lerConversa(dono) {
+  const salva = JSON.parse(sessionStorage.getItem('conversaCelebra') || 'null')
+  if (salva?.dono === dono && Array.isArray(salva.mensagens)) return salva.mensagens
+  // Conversa nova de visitante: novo id, para a API não lembrar da conversa anterior
+  if (dono === 'visitante') sessionStorage.removeItem('conversaVisitanteId')
+  return [boasVindas(dono !== 'visitante')]
 }
 
 // Botão no canto da tela com a assistente (POST /api/chat).
-// Só aparece para quem está logada como CLIENTE ou ADMIN.
+// Aparece para visitante, CLIENTE e ADMIN (a portaria não usa).
+// A `key` remonta a janela ao entrar ou sair da conta: cada pessoa vê só a própria conversa.
 function ChatCelebra() {
   const location = useLocation()
+  const dono = donoDaConversa()
+  const perfil = localStorage.getItem('perfil')
+  const podeUsar =
+    (dono === 'visitante' || perfil === 'CLIENTE' || perfil === 'ADMIN') &&
+    location.pathname !== '/compra'
+
+  if (!podeUsar) return null
+  return <JanelaChat key={dono} dono={dono} />
+}
+
+function JanelaChat({ dono }) {
+  const logada = dono !== 'visitante'
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
-  const [mensagens, setMensagens] = useState(lerConversa)
+  const [mensagens, setMensagens] = useState(() => lerConversa(dono))
   const [pensando, setPensando] = useState(false)
   const fimRef = useRef(null)
 
-  const perfil = localStorage.getItem('perfil')
-  const podeUsar =
-    Boolean(localStorage.getItem('token')) &&
-    (perfil === 'CLIENTE' || perfil === 'ADMIN') &&
-    location.pathname !== '/compra'
-
   useEffect(() => {
-    sessionStorage.setItem('conversaCelebra', JSON.stringify(mensagens))
+    sessionStorage.setItem('conversaCelebra', JSON.stringify({ dono, mensagens }))
     fimRef.current?.scrollIntoView({ block: 'end' })
-  }, [mensagens, aberto])
-
-  if (!podeUsar) return null
+  }, [dono, mensagens, aberto])
 
   async function escolherPergunta({ pergunta, resposta, buscar }) {
     if (pensando) return
@@ -159,11 +177,11 @@ function ChatCelebra() {
   return (
     <div className="chat">
       {aberto && (
-        <section className="chat-janela" aria-label="Conversa com a assistente">
+        <section className="chat-janela" aria-label="Conversa com a Cele">
           <header className="chat-topo">
             <div>
-              <strong className="serif">Bilheteria</strong>
-              <span className="mono">assistente virtual</span>
+              <strong className="serif">Cele</strong>
+              <span className="mono">assistente virtual da bilheteria</span>
             </div>
             <button type="button" onClick={() => setAberto(false)} aria-label="Fechar conversa">×</button>
           </header>
@@ -177,7 +195,7 @@ function ChatCelebra() {
           </div>
 
           <div className="chat-sugestoes" aria-label="Perguntas comuns">
-            {PERGUNTAS_COMUNS.map((item) => (
+            {PERGUNTAS_COMUNS.filter((item) => logada || !item.soLogada).map((item) => (
               <button
                 key={item.pergunta}
                 type="button"
@@ -206,7 +224,7 @@ function ChatCelebra() {
         type="button"
         className="chat-botao"
         onClick={() => setAberto((a) => !a)}
-        aria-label={aberto ? 'Fechar assistente' : 'Abrir assistente'}
+        aria-label={aberto ? 'Fechar a Cele' : 'Abrir a Cele, assistente virtual'}
       >
         {aberto ? '×' : '?'}
       </button>

@@ -3,6 +3,7 @@ package com.ingressos.sistemaingressos.service;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.*;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
+import com.ingressos.sistemaingressos.repository.ClienteRepository;
 import com.ingressos.sistemaingressos.repository.IngressoRepository;
 import com.ingressos.sistemaingressos.repository.PedidoRepository;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,8 @@ class AssistenteTest {
     private final EventoService eventoService = mock(EventoService.class);
     private final PedidoRepository pedidoRepository = mock(PedidoRepository.class);
     private final IngressoRepository ingressoRepository = mock(IngressoRepository.class);
-    private final AssistenteTools tools = new AssistenteTools(eventoService, pedidoRepository, ingressoRepository);
+    private final ClienteRepository clienteRepository = mock(ClienteRepository.class);
+    private final AssistenteTools tools = new AssistenteTools(eventoService, pedidoRepository, ingressoRepository, clienteRepository);
 
     @Test
     void meusPedidosPedeLoginQuandoNaoTemEmail() {
