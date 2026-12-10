@@ -22,12 +22,13 @@ public class ChatController {
     private final AssistenteService assistenteService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CLIENTE', 'ADMIN')")
+    // Visitante, cliente e admin podem conversar. A portaria não.
+    @PreAuthorize("isAnonymous() or hasAnyRole('CLIENTE', 'ADMIN')")
     public ResponseEntity<ChatResponse> conversar(@Valid @RequestBody ChatRequest request,
                                                   Authentication autenticacao) {
 
         boolean logada = autenticacao != null && !(autenticacao instanceof AnonymousAuthenticationToken);
         String email = logada ? autenticacao.getName() : null;
-        return ResponseEntity.ok(new ChatResponse(assistenteService.conversar(email, request.mensagem())));
+        return ResponseEntity.ok(new ChatResponse(assistenteService.conversar(email, request.conversaId(), request.mensagem())));
     }
 }

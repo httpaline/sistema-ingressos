@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -23,9 +24,17 @@ public class AssistenteService {
     private final ChatClient chatClient;
     private final AssistenteTools tools;
 
-    // email null = visitante sem login. Cada usuária tem a sua própria memória de conversa.
+    // Atalho sem id de visitante
     public String conversar(String email, String mensagem) {
-        String conversaId = email != null ? email : "visitante";
+        return conversar(email, null, mensagem);
+    }
+
+    // email null = visitante sem login. Cada pessoa tem a sua própria memória de conversa:
+    // a logada pelo e-mail e o visitante pelo id da aba. Sem id, o visitante fica sem memória
+    // (um id novo a cada pergunta), para nunca misturar a conversa de dois visitantes.
+    public String conversar(String email, String conversaVisitante, String mensagem) {
+        String conversaId = email != null ? email
+                : "visitante:" + (conversaVisitante != null ? conversaVisitante : UUID.randomUUID());
         Map<String, Object> contexto = new HashMap<>();
         contexto.put(AssistenteTools.EMAIL, email);
 

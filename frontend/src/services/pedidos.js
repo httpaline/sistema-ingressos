@@ -58,10 +58,21 @@ async function fazerCheckin(codigo) {
 
 // ---------- Assistente ----------
 
+// Visitante manda um id aleatório da aba, para a Cele lembrar só da conversa dele
+function idConversaVisitante() {
+  let id = sessionStorage.getItem('conversaVisitanteId')
+  if (!id) {
+    id = crypto.randomUUID()
+    sessionStorage.setItem('conversaVisitanteId', id)
+  }
+  return id
+}
+
 async function perguntarAssistente(mensagem) {
+  const logada = Boolean(localStorage.getItem('token'))
   return await requisicao('/api/chat', {
     method: 'POST',
-    body: JSON.stringify({ mensagem }),
+    body: JSON.stringify(logada ? { mensagem } : { mensagem, conversaId: idConversaVisitante() }),
   })
 }
 
