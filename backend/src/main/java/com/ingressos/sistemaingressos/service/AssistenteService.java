@@ -36,7 +36,13 @@ public class AssistenteService {
         String conversaId = email != null ? email
                 : "visitante:" + (conversaVisitante != null ? conversaVisitante : UUID.randomUUID());
         Map<String, Object> contexto = new HashMap<>();
-        contexto.put(AssistenteTools.EMAIL, email);
+        // O Spring AI não aceita valor nulo no contexto e, com o contexto vazio, nem entrega
+        // o ToolContext às ferramentas. Então vai sempre a conversa, e o e-mail só se houver
+        // (as ferramentas leem a falta do e-mail como "não está logada").
+        contexto.put("conversa", conversaId);
+        if (email != null) {
+            contexto.put(AssistenteTools.EMAIL, email);
+        }
 
         try {
             return chatClient.prompt()
