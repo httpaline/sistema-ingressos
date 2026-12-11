@@ -1,6 +1,7 @@
 package com.ingressos.sistemaingressos.model;
 
 import com.ingressos.sistemaingressos.model.enums.OrigemRisco;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -53,6 +54,18 @@ public class Pedido {
 
     @Enumerated(EnumType.STRING)
     private OrigemRisco origemRisco;
+
+    @Embedded
+    private SinaisRisco sinaisRisco;
+
+    // Decisão da admin sobre um pedido em análise
+    @Column(length = 300)
+    private String motivoDecisao;
+    private String decididoPor;
+    private LocalDateTime dataDecisao;
+
+    @Enumerated(EnumType.STRING)
+    private ResultadoAnalise resultadoAnalise;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
     private List<Ingresso> ingressos = new ArrayList<>();

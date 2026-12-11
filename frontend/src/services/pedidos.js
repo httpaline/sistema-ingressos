@@ -36,12 +36,30 @@ async function buscarPedidosEmAnalise() {
   return await requisicao('/admin/pedidos?status=EM_ANALISE')
 }
 
-async function aprovarPedido(pedidoId) {
-  return await requisicao(`/admin/pedidos/${pedidoId}/aprovar`, { method: 'POST' })
+// Análises já decididas. resultado: '' (todas), 'APROVADO' ou 'RECUSADO'
+async function buscarHistoricoDeAnalises(resultado = '') {
+  const filtro = resultado ? `?resultado=${resultado}` : ''
+  return await requisicao(`/admin/pedidos/analisados${filtro}`)
 }
 
-async function recusarPedido(pedidoId) {
-  return await requisicao(`/admin/pedidos/${pedidoId}/recusar`, { method: 'POST' })
+// Sinais de risco, histórico da cliente e decisão de um pedido
+async function buscarAnaliseDoPedido(pedidoId) {
+  return await requisicao(`/admin/pedidos/${pedidoId}/risco`)
+}
+
+// O motivo é opcional
+async function aprovarPedido(pedidoId, motivo = '') {
+  return await requisicao(`/admin/pedidos/${pedidoId}/aprovar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  })
+}
+
+async function recusarPedido(pedidoId, motivo = '') {
+  return await requisicao(`/admin/pedidos/${pedidoId}/recusar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  })
 }
 
 // ---------- Portaria ----------
@@ -83,6 +101,8 @@ export {
   cancelarPedido,
   buscarQrCode,
   buscarPedidosEmAnalise,
+  buscarAnaliseDoPedido,
+  buscarHistoricoDeAnalises,
   aprovarPedido,
   recusarPedido,
   consultarIngresso,

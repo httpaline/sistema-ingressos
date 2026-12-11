@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ingressos.sistemaingressos.dto.DadosRisco;
 import com.ingressos.sistemaingressos.dto.RespostaModelo;
 import com.ingressos.sistemaingressos.dto.ResultadoRisco;
+import com.ingressos.sistemaingressos.dto.SinalRisco;
 import com.ingressos.sistemaingressos.model.*;
 import com.ingressos.sistemaingressos.model.enums.OrigemRisco;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
@@ -83,6 +84,36 @@ class AntifraudeServiceTest {
         String json = new ObjectMapper().writeValueAsString(dados);
 
         assertThat(json).contains("\"idade_conta_horas\"", "\"pedidos_24h\"", "\"recusados_ou_expirados_antes\"");
+    }
+
+    @Test
+    void explicaAsRegrasComOsPontosDeCadaSinal() {
+        // conta de 12 minutos, 4 ingressos, 1 recusado antes, 10 dias até o evento, 15h
+        SinaisRisco sinais = new SinaisRisco(25, 0.2, true, 4, 1.0, 0L, 1L, 240.0, 15);
+
+        List<SinalRisco> lista = service.explicar(sinais, OrigemRisco.REGRAS);
+
+        List<SinalRisco> alertas = lista.stream().filter(SinalRisco::alerta).toList();
+        assertThat(alertas).extracting(SinalRisco::texto).containsExactly(
+                "Conta criada há 12 minutos",
+                "Comprou o máximo permitido: 4 ingressos",
+                "Já teve 1 pedido(s) recusado(s) ou expirado(s)");
+        assertThat(alertas).extracting(SinalRisco::pontos).containsExactly(30, 20, 15);
+        // os alertas vêm antes dos sinais normais
+        assertThat(lista.subList(0, 3)).isEqualTo(alertas);
+    }
+
+    @Test
+    void explicaOModeloSemPontosEDestacaValorEMadrugada() {
+        // conta antiga, valor 6x o habitual, compra às 3h
+        SinaisRisco sinais = new SinaisRisco(40, 24.0 * 400, false, 2, 6.0, 0L, 0L, 72.0, 3);
+
+        List<SinalRisco> lista = service.explicar(sinais, OrigemRisco.MODELO);
+
+        assertThat(lista).filteredOn(SinalRisco::alerta).extracting(SinalRisco::texto).containsExactly(
+                String.format("Valor %.1f vezes maior que o habitual da cliente", 6.0),
+                "Compra de madrugada, às 3h");
+        assertThat(lista).extracting(SinalRisco::pontos).containsOnlyNulls();
     }
 
     private Pedido pedido(int quantidade, long minutosDeConta, BigDecimal valor) {

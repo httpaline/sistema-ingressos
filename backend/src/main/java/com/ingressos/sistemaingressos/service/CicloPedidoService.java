@@ -4,6 +4,7 @@ import com.ingressos.sistemaingressos.dto.PedidoResponse;
 import com.ingressos.sistemaingressos.dto.ResultadoRisco;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.Pedido;
+import com.ingressos.sistemaingressos.model.SinaisRisco;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import com.ingressos.sistemaingressos.repository.PedidoRepository;
 import com.ingressos.sistemaingressos.repository.SetorRepository;
@@ -50,6 +51,7 @@ public class CicloPedidoService {
         ResultadoRisco risco = antifraudeService.avaliar(pedido);
         pedido.setScoreRisco(risco.score());
         pedido.setOrigemRisco(risco.origem());
+        pedido.setSinaisRisco(SinaisRisco.de(risco.dados()));
         pedido.setDataPagamento(LocalDateTime.now());
 
         transicionar(pedido, risco.altoRisco()

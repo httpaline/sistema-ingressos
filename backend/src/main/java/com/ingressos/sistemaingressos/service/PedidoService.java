@@ -6,6 +6,7 @@ import com.ingressos.sistemaingressos.dto.PedidoResponse;
 import com.ingressos.sistemaingressos.dto.ResultadoRisco;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.*;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusEvento;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import com.ingressos.sistemaingressos.repository.IngressoRepository;
@@ -173,6 +174,7 @@ public class PedidoService {
 
         pedido.setScoreRisco(resultado.score());
         pedido.setOrigemRisco(resultado.origem());
+        pedido.setSinaisRisco(SinaisRisco.de(resultado.dados()));
         pedido.setDataPagamento(LocalDateTime.now());
         pedido.setStatus(resultado.altoRisco() ? StatusPedido.EM_ANALISE : StatusPedido.PAGO);
 
@@ -212,25 +214,37 @@ public class PedidoService {
     }
 
     @Transactional
-    public AdminPedidoResponse aprovarPedido(Long pedidoId) {
+    public AdminPedidoResponse aprovarPedido(Long pedidoId, String motivo) {
         Pedido pedido = buscar(pedidoId);
         if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
             throw transicaoInvalida();
         }
         pedido.setStatus(StatusPedido.PAGO);
+        registrarDecisao(pedido, ResultadoAnalise.APROVADO, motivo);
         return AdminPedidoResponse.de(pedidoRepository.save(pedido));
     }
 
     @Transactional
-    public AdminPedidoResponse recusarPedido(Long pedidoId) {
+    public AdminPedidoResponse recusarPedido(Long pedidoId, String motivo) {
         Pedido pedido = buscar(pedidoId);
         if (pedido.getStatus() != StatusPedido.EM_ANALISE) {
             throw transicaoInvalida();
         }
         pedido.setStatus(StatusPedido.RECUSADO);
         pedido.setDataCancelamento(LocalDateTime.now());
+        registrarDecisao(pedido, ResultadoAnalise.RECUSADO, motivo);
         liberarIngressos(pedido);
         return AdminPedidoResponse.de(pedidoRepository.save(pedido));
+    }
+
+    // Guarda quem decidiu, quando e por quê (o motivo é opcional)
+    private void registrarDecisao(Pedido pedido, ResultadoAnalise resultado, String motivo) {
+        String emailAdmin = usuarioLogadoService.usuarioAtual().getEmail();
+        String motivoLimpo = (motivo == null || motivo.isBlank()) ? null : motivo.trim();
+        pedido.setResultadoAnalise(resultado);
+        pedido.setDecididoPor(emailAdmin);
+        pedido.setDataDecisao(LocalDateTime.now());
+        pedido.setMotivoDecisao(motivoLimpo);
     }
 
     // RN12: chamado pelo ExpiracaoScheduler. Devolve quantos pedidos expiraram.

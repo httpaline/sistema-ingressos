@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Topo from '../components/Topo'
+import AbasAnalise from '../components/AbasAnalise'
 import { aprovarPedido, buscarPedidosEmAnalise, recusarPedido } from '../services/pedidos'
 import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
+import { ORIGEM, faixaDeRisco } from '../utils/risco'
 import './Operacao.css'
-
-// Faixas só para exibir: 0 a 29 baixo, 30 a 49 médio, 50 a 100 alto.
-function faixaDeRisco(score) {
-  if (score >= 50) return { texto: 'Alto', classe: 'risco-alto' }
-  if (score >= 30) return { texto: 'Médio', classe: 'risco-medio' }
-  return { texto: 'Baixo', classe: 'risco-baixo' }
-}
-
-const ORIGEM = { MODELO: 'Modelo de ML', REGRAS: 'Regras' }
 
 function Analise() {
   const [pedidos, setPedidos] = useState(null)
@@ -63,6 +57,8 @@ function Analise() {
           <p className="operacao-sub">Compras de alto risco esperam a sua decisão. A lista vem do maior risco para o menor.</p>
         </header>
 
+        <AbasAnalise />
+
         {aviso && <p className="mensagem-sucesso" role="status">{aviso}</p>}
         {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
 
@@ -89,6 +85,7 @@ function Analise() {
                     <div><dt>Total</dt><dd>{formatarPreco(pedido.valorTotal)}</dd></div>
                     <div><dt>Pago em</dt><dd>{pedido.dataPagamento ? `${formatarData(pedido.dataPagamento)} ${formatarHora(pedido.dataPagamento)}` : '—'}</dd></div>
                   </dl>
+                  <Link to={`/admin/analise/${pedido.id}`} className="analise-ver">Ver por que está em análise →</Link>
                 </div>
 
                 <div className="analise-acoes">
