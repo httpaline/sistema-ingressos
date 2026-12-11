@@ -2,11 +2,13 @@ package com.ingressos.sistemaingressos.service;
 
 import com.ingressos.sistemaingressos.dto.AdminPedidoResponse;
 import com.ingressos.sistemaingressos.dto.AnaliseRiscoResponse;
+import com.ingressos.sistemaingressos.dto.HistoricoAnaliseResponse;
 import com.ingressos.sistemaingressos.dto.SinalRisco;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.Cliente;
 import com.ingressos.sistemaingressos.model.Pedido;
 import com.ingressos.sistemaingressos.model.SinaisRisco;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import com.ingressos.sistemaingressos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,11 +39,20 @@ public class AnaliseRiscoService {
 
         AnaliseRiscoResponse.HistoricoCliente historico = historicoDa(pedido.getCliente());
         AnaliseRiscoResponse.Decisao decisao = pedido.getDataDecisao() == null ? null
-                : new AnaliseRiscoResponse.Decisao(pedido.getMotivoDecisao(), pedido.getDecididoPor(),
+                : new AnaliseRiscoResponse.Decisao(pedido.getResultadoAnalise(), pedido.getMotivoDecisao(), pedido.getDecididoPor(),
                 pedido.getDataDecisao());
         AdminPedidoResponse dadosPedido = AdminPedidoResponse.de(pedido);
 
         return new AnaliseRiscoResponse(dadosPedido, registrados, sinais, historico, decisao);
+    }
+
+    // Análises já decididas. Sem filtro, traz aprovadas e recusadas.
+    @Transactional(readOnly = true)
+    public List<HistoricoAnaliseResponse> historico(ResultadoAnalise resultado) {
+        List<Pedido> pedidos = resultado == null
+                ? pedidoRepository.findByResultadoAnaliseIsNotNullOrderByDataDecisaoDesc()
+                : pedidoRepository.findByResultadoAnaliseOrderByDataDecisaoDesc(resultado);
+        return pedidos.stream().map(HistoricoAnaliseResponse::de).toList();
     }
 
     private AnaliseRiscoResponse.HistoricoCliente historicoDa(Cliente cliente) {

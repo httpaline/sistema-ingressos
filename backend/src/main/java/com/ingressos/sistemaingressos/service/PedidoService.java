@@ -6,6 +6,7 @@ import com.ingressos.sistemaingressos.dto.PedidoResponse;
 import com.ingressos.sistemaingressos.dto.ResultadoRisco;
 import com.ingressos.sistemaingressos.exception.NegocioException;
 import com.ingressos.sistemaingressos.model.*;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusEvento;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import com.ingressos.sistemaingressos.repository.IngressoRepository;
@@ -219,7 +220,7 @@ public class PedidoService {
             throw transicaoInvalida();
         }
         pedido.setStatus(StatusPedido.PAGO);
-        registrarDecisao(pedido, motivo);
+        registrarDecisao(pedido, ResultadoAnalise.APROVADO, motivo);
         return AdminPedidoResponse.de(pedidoRepository.save(pedido));
     }
 
@@ -231,15 +232,16 @@ public class PedidoService {
         }
         pedido.setStatus(StatusPedido.RECUSADO);
         pedido.setDataCancelamento(LocalDateTime.now());
-        registrarDecisao(pedido, motivo);
+        registrarDecisao(pedido, ResultadoAnalise.RECUSADO, motivo);
         liberarIngressos(pedido);
         return AdminPedidoResponse.de(pedidoRepository.save(pedido));
     }
 
     // Guarda quem decidiu, quando e por quê (o motivo é opcional)
-    private void registrarDecisao(Pedido pedido, String motivo) {
+    private void registrarDecisao(Pedido pedido, ResultadoAnalise resultado, String motivo) {
         String emailAdmin = usuarioLogadoService.usuarioAtual().getEmail();
         String motivoLimpo = (motivo == null || motivo.isBlank()) ? null : motivo.trim();
+        pedido.setResultadoAnalise(resultado);
         pedido.setDecididoPor(emailAdmin);
         pedido.setDataDecisao(LocalDateTime.now());
         pedido.setMotivoDecisao(motivoLimpo);

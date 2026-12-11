@@ -3,6 +3,8 @@ package com.ingressos.sistemaingressos.controller;
 import com.ingressos.sistemaingressos.dto.AdminPedidoResponse;
 import com.ingressos.sistemaingressos.dto.AnaliseRiscoResponse;
 import com.ingressos.sistemaingressos.dto.DecisaoRequest;
+import com.ingressos.sistemaingressos.dto.HistoricoAnaliseResponse;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import com.ingressos.sistemaingressos.service.AnaliseRiscoService;
 import com.ingressos.sistemaingressos.service.PedidoService;
@@ -31,6 +33,12 @@ public class AdminPedidoController {
     @GetMapping
     public List<AdminPedidoResponse> listar(@RequestParam(defaultValue = "EM_ANALISE") StatusPedido status) {
         return pedidoService.listarPorStatus(status);
+    }
+
+    // Histórico de análises já decididas. resultado é opcional: APROVADO ou RECUSADO
+    @GetMapping("/analisados")
+    public List<HistoricoAnaliseResponse> analisados(@RequestParam(required = false) ResultadoAnalise resultado) {
+        return analiseRiscoService.historico(resultado);
     }
 
     // Detalhes para a análise: sinais de risco, histórico da cliente e decisão

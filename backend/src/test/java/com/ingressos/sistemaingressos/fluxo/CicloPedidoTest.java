@@ -114,6 +114,34 @@ class CicloPedidoTest extends TesteDeFluxo {
     }
 
     @Test
+    void historicoGuardaADecisaoMesmoSeOPedidoMudarDepois() throws Exception {
+        String admin = admin();
+        // Pedido aprovado em análise e depois reembolsado (evento daqui a 10 dias)
+        String clienteA = novaCliente();
+        long aprovado = comprarOk(clienteA, novoSetor(10), 4);
+        pagar(clienteA, aprovado);
+        chamar(post("/admin/pedidos/" + aprovado + "/aprovar"), admin);
+        cancelar(clienteA, aprovado).andExpect(jsonPath("$.status").value("REEMBOLSADO"));
+        // Pedido recusado, com motivo
+        String clienteB = novaCliente();
+        long recusado = comprarOk(clienteB, novoSetor(10), 4);
+        pagar(clienteB, recusado);
+        chamar(post("/admin/pedidos/" + recusado + "/recusar").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motivo\":\"Cambista\"}"), admin);
+
+        chamar(get("/admin/pedidos/analisados"), admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].pedidoId").value(recusado))
+                .andExpect(jsonPath("$[0].motivo").value("Cambista"))
+                .andExpect(jsonPath("$[?(@.pedidoId == " + aprovado + ")].resultado").value("APROVADO"))
+                .andExpect(jsonPath("$[?(@.pedidoId == " + aprovado + ")].statusAtual").value("REEMBOLSADO"));
+
+        chamar(get("/admin/pedidos/analisados?resultado=RECUSADO"), admin)
+                .andExpect(jsonPath("$[?(@.pedidoId == " + aprovado + ")]").isEmpty())
+                .andExpect(jsonPath("$[?(@.pedidoId == " + recusado + ")]").isNotEmpty());
+    }
+
+    @Test
     void clienteNaoVeATelaDeAnalise() throws Exception {
         String cliente = novaCliente();
         long pedido = comprarOk(cliente, novoSetor(10), 4);

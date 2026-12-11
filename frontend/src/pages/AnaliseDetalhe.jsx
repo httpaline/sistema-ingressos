@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import Topo from '../components/Topo'
 import { aprovarPedido, buscarAnaliseDoPedido, recusarPedido } from '../services/pedidos'
 import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
 import { ORIGEM, faixaDeRisco } from '../utils/risco'
 import './Operacao.css'
 
-const STATUS = { EM_ANALISE: 'Em análise', PAGO: 'Aprovado', RECUSADO: 'Recusado' }
+const STATUS = { EM_ANALISE: 'Em análise', PAGO: 'Pago', RECUSADO: 'Recusado', REEMBOLSADO: 'Reembolsado' }
 
 function dataEHora(valor) {
   return valor ? `${formatarData(valor)} às ${formatarHora(valor)}` : '—'
@@ -14,6 +14,7 @@ function dataEHora(valor) {
 
 function AnaliseDetalhe() {
   const { id } = useParams()
+  const veioDoHistorico = useLocation().state?.de === 'historico'
   const [analise, setAnalise] = useState(null)
   const [motivo, setMotivo] = useState('')
   const [confirmarRecusa, setConfirmarRecusa] = useState(false)
@@ -66,7 +67,9 @@ function AnaliseDetalhe() {
       <Topo />
 
       <main className="operacao">
-        <Link to="/admin/analise" className="link-sutil detalhe-voltar">← Pedidos em análise</Link>
+        {veioDoHistorico
+          ? <Link to="/admin/analise/historico" className="link-sutil detalhe-voltar">← Histórico de análises</Link>
+          : <Link to="/admin/analise" className="link-sutil detalhe-voltar">← Pedidos em análise</Link>}
 
         {erro && <p className="mensagem-erro" role="alert">{erro}</p>}
         {aviso && <p className="mensagem-sucesso" role="status">{aviso}</p>}
@@ -144,7 +147,8 @@ function AnaliseDetalhe() {
               <h2 className="serif">Decisão</h2>
               {analise.decisao ? (
                 <dl className="historico mono">
-                  <div><dt>Resultado</dt><dd>{STATUS[pedido.status] || pedido.status}</dd></div>
+                  <div><dt>Resultado</dt><dd>{analise.decisao.resultado === 'APROVADO' ? 'Aprovado' : 'Recusado'}</dd></div>
+                  <div><dt>Status hoje</dt><dd>{STATUS[pedido.status] || pedido.status}</dd></div>
                   <div><dt>Por</dt><dd>{analise.decisao.decididoPor}</dd></div>
                   <div><dt>Em</dt><dd>{dataEHora(analise.decisao.data)}</dd></div>
                   <div><dt>Motivo</dt><dd>{analise.decisao.motivo || 'Sem motivo informado'}</dd></div>

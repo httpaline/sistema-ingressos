@@ -1,6 +1,7 @@
 package com.ingressos.sistemaingressos.repository;
 
 import com.ingressos.sistemaingressos.model.Pedido;
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
 import com.ingressos.sistemaingressos.model.enums.StatusPedido;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -25,4 +26,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findByClienteUsuarioEmailOrderByDataCriacaoDesc(String email);
 
     long countByClienteIdAndDataCriacaoAfterAndIdNot(Long clienteId, LocalDateTime desde, Long pedidoId);
+
+    // Histórico de análises: pedidos que já tiveram decisão da admin, do mais recente para o mais antigo
+    List<Pedido> findByResultadoAnaliseIsNotNullOrderByDataDecisaoDesc();
+
+    List<Pedido> findByResultadoAnaliseOrderByDataDecisaoDesc(ResultadoAnalise resultado);
 }

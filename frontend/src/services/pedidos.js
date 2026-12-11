@@ -36,6 +36,12 @@ async function buscarPedidosEmAnalise() {
   return await requisicao('/admin/pedidos?status=EM_ANALISE')
 }
 
+// Análises já decididas. resultado: '' (todas), 'APROVADO' ou 'RECUSADO'
+async function buscarHistoricoDeAnalises(resultado = '') {
+  const filtro = resultado ? `?resultado=${resultado}` : ''
+  return await requisicao(`/admin/pedidos/analisados${filtro}`)
+}
+
 // Sinais de risco, histórico da cliente e decisão de um pedido
 async function buscarAnaliseDoPedido(pedidoId) {
   return await requisicao(`/admin/pedidos/${pedidoId}/risco`)
@@ -96,6 +102,7 @@ export {
   buscarQrCode,
   buscarPedidosEmAnalise,
   buscarAnaliseDoPedido,
+  buscarHistoricoDeAnalises,
   aprovarPedido,
   recusarPedido,
   consultarIngresso,

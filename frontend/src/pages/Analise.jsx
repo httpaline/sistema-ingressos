@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Topo from '../components/Topo'
+import AbasAnalise from '../components/AbasAnalise'
 import { aprovarPedido, buscarPedidosEmAnalise, recusarPedido } from '../services/pedidos'
 import { formatarData, formatarHora, formatarPreco } from '../utils/formatar'
 import { ORIGEM, faixaDeRisco } from '../utils/risco'
@@ -55,6 +56,8 @@ function Analise() {
           <h1 className="serif">Pedidos em análise</h1>
           <p className="operacao-sub">Compras de alto risco esperam a sua decisão. A lista vem do maior risco para o menor.</p>
         </header>
+
+        <AbasAnalise />
 
         {aviso && <p className="mensagem-sucesso" role="status">{aviso}</p>}
         {erro && <p className="mensagem-erro" role="alert">{erro}</p>}

@@ -1,5 +1,7 @@
 package com.ingressos.sistemaingressos.dto;
 
+import com.ingressos.sistemaingressos.model.enums.ResultadoAnalise;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,5 +17,5 @@ public record AnaliseRiscoResponse(
     public record HistoricoCliente(LocalDateTime contaCriadaEm, long pagos, long recusados, long expirados,
                                    long cancelados) {}
 
-    public record Decisao(String motivo, String decididoPor, LocalDateTime data) {}
+    public record Decisao(ResultadoAnalise resultado, String motivo, String decididoPor, LocalDateTime data) {}
 }
