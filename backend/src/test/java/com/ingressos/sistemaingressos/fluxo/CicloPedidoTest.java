@@ -8,6 +8,7 @@ import com.ingressos.sistemaingressos.repository.PedidoRepository;
 import com.ingressos.sistemaingressos.service.PedidoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 
 import java.time.LocalDateTime;
 
@@ -76,6 +77,50 @@ class CicloPedidoTest extends TesteDeFluxo {
                 .andExpect(jsonPath("$.status").value("RECUSADO"));
 
         assertThat(disponivel(setor)).isEqualTo(10);
+    }
+
+    @Test
+    void adminVeOsMotivosDaNotaNaTelaDeAnalise() throws Exception {
+        // Conta criada agora (+30) e 4 ingressos (+20) = 50: vai para análise pelas regras
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 4);
+        pagar(cliente, pedido);
+
+        chamar(get("/admin/pedidos/" + pedido + "/risco"), admin())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pedido.scoreRisco").value(50))
+                .andExpect(jsonPath("$.sinaisRegistrados").value(true))
+                .andExpect(jsonPath("$.sinais[0].alerta").value(true))
+                .andExpect(jsonPath("$.sinais[0].pontos").value(30))
+                .andExpect(jsonPath("$.sinais[1].texto").value("Comprou o máximo permitido: 4 ingressos"))
+                .andExpect(jsonPath("$.historico.pagos").value(0))
+                .andExpect(jsonPath("$.decisao").doesNotExist());
+    }
+
+    @Test
+    void recusaGuardaOMotivoEQuemDecidiu() throws Exception {
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 4);
+        pagar(cliente, pedido);
+        String admin = admin();
+
+        chamar(post("/admin/pedidos/" + pedido + "/recusar").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"motivo\":\"Cambista: conta nova comprando o máximo\"}"), admin)
+                .andExpect(jsonPath("$.status").value("RECUSADO"));
+
+        chamar(get("/admin/pedidos/" + pedido + "/risco"), admin)
+                .andExpect(jsonPath("$.decisao.motivo").value("Cambista: conta nova comprando o máximo"))
+                .andExpect(jsonPath("$.decisao.decididoPor").value("admin@ingressos.com"));
+    }
+
+    @Test
+    void clienteNaoVeATelaDeAnalise() throws Exception {
+        String cliente = novaCliente();
+        long pedido = comprarOk(cliente, novoSetor(10), 4);
+        pagar(cliente, pedido);
+
+        chamar(get("/admin/pedidos/" + pedido + "/risco"), cliente)
+                .andExpect(status().isForbidden());
     }
 
     @Test

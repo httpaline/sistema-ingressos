@@ -54,6 +54,15 @@ public class Pedido {
     @Enumerated(EnumType.STRING)
     private OrigemRisco origemRisco;
 
+    @Embedded
+    private SinaisRisco sinaisRisco;
+
+    // Decisão da admin sobre um pedido em análise
+    @Column(length = 300)
+    private String motivoDecisao;
+    private String decididoPor;
+    private LocalDateTime dataDecisao;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
     private List<Ingresso> ingressos = new ArrayList<>();
 }
