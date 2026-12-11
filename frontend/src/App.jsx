@@ -8,6 +8,7 @@ import MeusPedidos from './pages/MeusPedidos.jsx'
 import Login from './pages/Login.jsx'
 import Cadastro from './pages/Cadastro.jsx'
 import Analise from './pages/Analise.jsx'
+import AnaliseDetalhe from './pages/AnaliseDetalhe.jsx'
 import Programacao from './pages/Programacao.jsx'
 import Checkin from './pages/Checkin.jsx'
 import ChatCelebra from './components/ChatCelebra.jsx'
@@ -37,6 +38,7 @@ function App() {
         <Route path="/meus-pedidos" element={<Protegida perfis={['CLIENTE']}><MeusPedidos /></Protegida>} />
         <Route path="/admin/eventos" element={<Protegida perfis={['ADMIN']}><Programacao /></Protegida>} />
         <Route path="/admin/analise" element={<Protegida perfis={['ADMIN']}><Analise /></Protegida>} />
+        <Route path="/admin/analise/:id" element={<Protegida perfis={['ADMIN']}><AnaliseDetalhe /></Protegida>} />
         <Route path="/portaria" element={<Protegida perfis={['PORTARIA', 'ADMIN']}><Checkin /></Protegida>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
